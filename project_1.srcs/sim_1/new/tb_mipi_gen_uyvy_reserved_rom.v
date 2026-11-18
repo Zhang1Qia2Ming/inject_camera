@@ -39,7 +39,8 @@ module tb_mipi_gen_uyvy_reserved_rom;
 		.tvalid(tvalid), .tdata(tdata), .tready(1'b1),
 		.frame_ok(frame_ok), .frame_start(),
 		.frame_done(frame_done), .pix_data(64'h0123456789abcdef),
-		.pix_valid(1'b1), .pix_ready(pix_ready)
+		.pix_valid(1'b1), .pix_ready(pix_ready),
+		.fsync_rise(1'b0)
 	);
 
 	always @(posedge clk) begin

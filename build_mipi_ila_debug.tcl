@@ -6,25 +6,31 @@ open_bd_design project_1.srcs/sources_1/bd/design_uyvy/design_uyvy.bd
 update_module_reference [get_ips design_uyvy_mipi_gen_0_0]
 
 proc disconnect_pin {pin_name} {
-	set pin [get_bd_pins $pin_name]
+	set pin [get_bd_pins -quiet $pin_name]
+	if {$pin eq ""} {
+		return
+	}
 	foreach net [get_bd_nets -quiet -of_objects $pin] {
 		disconnect_bd_net $net $pin
 	}
 }
 
 disconnect_pin ila_0/clk
-disconnect_pin ila_0/probe0
-disconnect_pin ila_0/probe1
-disconnect_pin ila_0/probe2
-disconnect_pin ila_0/probe3
+foreach index {0 1 2 3 4 5 6 7} {
+	disconnect_pin ila_0/probe$index
+}
 disconnect_pin mipi_gen_0/dbg_clk
 
 set_property -dict [list \
-	CONFIG.C_NUM_OF_PROBES {4} \
+	CONFIG.C_NUM_OF_PROBES {8} \
 	CONFIG.C_PROBE0_WIDTH {96} \
 	CONFIG.C_PROBE1_WIDTH {1} \
 	CONFIG.C_PROBE2_WIDTH {1} \
-	CONFIG.C_PROBE3_WIDTH {1}] [get_bd_cells ila_0]
+	CONFIG.C_PROBE3_WIDTH {1} \
+	CONFIG.C_PROBE4_WIDTH {1} \
+	CONFIG.C_PROBE5_WIDTH {1} \
+	CONFIG.C_PROBE6_WIDTH {1} \
+	CONFIG.C_PROBE7_WIDTH {48}] [get_bd_cells ila_0]
 
 # Probe the actual PG260-facing AXIS signals after the subset converter.
 # This distinguishes generator-side intent from the values accepted by CSI TX.
@@ -48,6 +54,21 @@ connect_bd_net \
 	[get_bd_pins axis_subset_converter_0/m_axis_tlast] \
 	[get_bd_pins mipi_csi2_tx_subsyst_0/s_axis_tlast] \
 	[get_bd_pins ila_0/probe3]
+connect_bd_net \
+	[get_bd_pins lane_inject_0/frame_ok] \
+	[get_bd_pins mipi_gen_0/tx1_frame_ok] \
+	[get_bd_pins ila_0/probe4]
+connect_bd_net \
+	[get_bd_pins mipi_gen_0/tx1_frame_start] \
+	[get_bd_pins lane_inject_0/frame_start] \
+	[get_bd_pins ila_0/probe5]
+connect_bd_net \
+	[get_bd_pins mipi_gen_0/tx1_frame_done] \
+	[get_bd_pins lane_inject_0/frame_done] \
+	[get_bd_pins ila_0/probe6]
+connect_bd_net \
+	[get_bd_pins mipi_gen_0/dbg_bus] \
+	[get_bd_pins ila_0/probe7]
 
 validate_bd_design
 save_bd_design

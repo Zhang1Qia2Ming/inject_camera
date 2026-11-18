@@ -1,15 +1,61 @@
 `timescale 1ns / 1ps
 
+// D10 synchronizer, UART switch, and the permit edge.
+// mon_rise counts the pin before the switch. fsync_pulse is the edge
+// that starts a frame, and it stays low while fsync_en is low or on the
+// cycle fsync_en itself rises.
+module fsync_gate #(
+	parameter FSYNC_RISE = 1
+) (
+	input clk,
+	input fsync_in,
+	input fsync_en,
+	output mon_rise,
+	output fsync_pulse,
+	output fsync_level
+);
+	(* ASYNC_REG = "TRUE" *) reg fsync_meta = 1'b0;
+	(* ASYNC_REG = "TRUE" *) reg fsync_sync = 1'b0;
+	reg fsync_sync_d = 1'b0;
+	reg det_d = 1'b0;
+	reg en_d = 1'b1;
+	wire level = fsync_en ? fsync_sync : 1'b0;
+
+	always @(posedge clk) begin
+		fsync_meta <= fsync_in;
+		fsync_sync <= fsync_meta;
+		fsync_sync_d <= fsync_sync;
+		det_d <= level;
+		en_d <= fsync_en;
+	end
+
+	assign mon_rise = fsync_sync && !fsync_sync_d;
+	assign fsync_pulse = fsync_en && en_d &&
+		((FSYNC_RISE != 0) ? (level && !det_d) : (!level && det_d));
+	assign fsync_level = fsync_sync;
+endmodule
+
 // Three independent packed UYVY422 CSI-2 streams.
 module mipi_gen_uyvy #(
-	parameter H_TOTAL = 2274,
+	// 150 MHz raster. 2268*2200 clocks is 33.264 ms, under 1/30 s.
+	// 2274*2200 was 33.352 ms and the card accepted a frame every
+	// 33.396 ms. Active beats stay 960 by 2166.
+	parameter H_TOTAL = 2268,
 	parameter H_ACTIVE = 960,
 	parameter V_TOTAL = 2200,
 	parameter V_ACTIVE = 2166,
-	parameter BYTE_NUM = 7680
+	parameter BYTE_NUM = 7680,
+	// The chip waits for fsync_in. Free-run tests pass 0 explicitly.
+	// Vivado's module-reference product copies this default and ignores
+	// a block-design override, so the bitstream value is this default.
+	parameter FSYNC_GATE = 1,
+	parameter FSYNC_RISE = 1
 ) (
 	input clk,
 	input dbg_clk,
+	input fsync_in,
+	input fsync_en,
+	output fsync_mon_rise,
 	output video_out_tlast,
 	output [95:0] video_out_tuser,
 	output video_out_tvalid,
@@ -49,50 +95,72 @@ module mipi_gen_uyvy #(
 );
 	wire [47:0] mipi_dbg_bus;
 	wire [47:0] tx1_state_dbg;
-	(* ASYNC_REG = "TRUE" *) reg [47:0] dbg_meta = 48'd0;
-	(* ASYNC_REG = "TRUE" *) reg [47:0] dbg_sync = 48'd0;
+	// ILA is clocked by the same 150 MHz raster clock. Sampling this bus
+	// on pl_clk0 first would drop the one-cycle fsync pulse.
+	assign dbg_bus = mipi_dbg_bus;
 
-	always @(posedge dbg_clk) begin
-		dbg_meta <= mipi_dbg_bus;
-		dbg_sync <= dbg_meta;
-	end
-	assign dbg_bus = dbg_sync;
+	wire fsync_pulse;
+	wire fsync_level;
+	fsync_gate #(
+		.FSYNC_RISE(FSYNC_RISE)
+	) u_fsync_gate (
+		.clk(clk),
+		.fsync_in(fsync_in),
+		.fsync_en(fsync_en),
+		.mon_rise(fsync_mon_rise),
+		.fsync_pulse(fsync_pulse),
+		.fsync_level(fsync_level)
+	);
 
 	mipi_gen_uyvy_lane #(
 		.H_TOTAL(H_TOTAL), .H_ACTIVE(H_ACTIVE),
-		.V_TOTAL(V_TOTAL), .V_ACTIVE(V_ACTIVE), .BYTE_NUM(BYTE_NUM)
+		.V_TOTAL(V_TOTAL), .V_ACTIVE(V_ACTIVE), .BYTE_NUM(BYTE_NUM),
+		.FSYNC_GATE(FSYNC_GATE)
 	) u_tx1 (
 		.clk(clk), .tlast(video_out_tlast), .tuser(video_out_tuser),
 		.tvalid(video_out_tvalid), .tdata(video_out_tdata),
 		.tready(video_out_tready), .frame_ok(tx1_frame_ok),
 		.frame_start(tx1_frame_start), .frame_done(tx1_frame_done),
 		.pix_data(tx1_pix_data), .pix_valid(tx1_pix_valid),
-		.pix_ready(tx1_pix_ready), .state_dbg(tx1_state_dbg)
+		.pix_ready(tx1_pix_ready), .fsync_rise(fsync_pulse),
+		.state_dbg(tx1_state_dbg)
 	);
 	mipi_gen_uyvy_lane #(
 		.H_TOTAL(H_TOTAL), .H_ACTIVE(H_ACTIVE),
-		.V_TOTAL(V_TOTAL), .V_ACTIVE(V_ACTIVE), .BYTE_NUM(BYTE_NUM)
+		.V_TOTAL(V_TOTAL), .V_ACTIVE(V_ACTIVE), .BYTE_NUM(BYTE_NUM),
+		.FSYNC_GATE(FSYNC_GATE)
 	) u_tx2 (
 		.clk(clk), .tlast(video2_tlast), .tuser(video2_tuser),
 		.tvalid(video2_tvalid), .tdata(video2_tdata),
 		.tready(video2_tready), .frame_ok(tx2_frame_ok),
 		.frame_start(tx2_frame_start), .frame_done(tx2_frame_done),
 		.pix_data(tx2_pix_data), .pix_valid(tx2_pix_valid),
-		.pix_ready(tx2_pix_ready), .state_dbg()
+		.pix_ready(tx2_pix_ready), .fsync_rise(fsync_pulse),
+		.state_dbg()
 	);
 	mipi_gen_uyvy_lane #(
 		.H_TOTAL(H_TOTAL), .H_ACTIVE(H_ACTIVE),
-		.V_TOTAL(V_TOTAL), .V_ACTIVE(V_ACTIVE), .BYTE_NUM(BYTE_NUM)
+		.V_TOTAL(V_TOTAL), .V_ACTIVE(V_ACTIVE), .BYTE_NUM(BYTE_NUM),
+		.FSYNC_GATE(FSYNC_GATE)
 	) u_tx4 (
 		.clk(clk), .tlast(video4_tlast), .tuser(video4_tuser),
 		.tvalid(video4_tvalid), .tdata(video4_tdata),
 		.tready(video4_tready), .frame_ok(tx4_frame_ok),
 		.frame_start(tx4_frame_start), .frame_done(tx4_frame_done),
 		.pix_data(tx4_pix_data), .pix_valid(tx4_pix_valid),
-		.pix_ready(tx4_pix_ready), .state_dbg()
+		.pix_ready(tx4_pix_ready), .fsync_rise(fsync_pulse),
+		.state_dbg()
 	);
 
-	assign mipi_dbg_bus = tx1_state_dbg;
+	// Existing ILA probe7, same 150 MHz clock as the permit and frame_ok.
+	// [0] synced D10 level, before the UART switch
+	// [1] one-cycle edge that permits a frame; low after fsync_stop
+	// [2] tx1 frame_ok  [3] tx2 frame_ok  [4] tx4 frame_ok
+	assign mipi_dbg_bus = {
+		tx1_state_dbg[47:5],
+		tx4_frame_ok, tx2_frame_ok, tx1_frame_ok,
+		fsync_pulse, fsync_level
+	};
 endmodule
 
 module mipi_ila_diag (
@@ -179,13 +247,14 @@ module mipi_ila_diag (
 endmodule
 
 module mipi_gen_uyvy_lane #(
-	parameter H_TOTAL = 2274,
+	parameter H_TOTAL = 2268,
 	parameter H_ACTIVE = 960,
 	parameter V_TOTAL = 2200,
 	parameter V_ACTIVE = 2166,
 	parameter BYTE_NUM = 7680,
 	parameter USE_RESERVED_ROM = 1,
-	parameter RESERVED_MEM_FILE = "997_uyvy_reserved_64.mem"
+	parameter RESERVED_MEM_FILE = "997_uyvy_reserved_64.mem",
+	parameter FSYNC_GATE = 0
 ) (
 	input clk,
 	output tlast,
@@ -199,6 +268,7 @@ module mipi_gen_uyvy_lane #(
 	input [63:0] pix_data,
 	input pix_valid,
 	output pix_ready,
+	input fsync_rise,
 	output [47:0] state_dbg
 );
 	localparam EMB_TOP = 13'd2;
@@ -251,7 +321,19 @@ module mipi_gen_uyvy_lane #(
 		!payload_active ? 1'b1 :
 		(reserved_line ? reserved_ready : pix_valid);
 	wire step = running && beat_ready && (!payload_active || tready);
-	wire arm = !running && frame_ok;
+	wire at_boundary = !running || (step && frame_last);
+	wire gated_start;
+	fsync_permit u_fsync (
+		.clk(clk),
+		.running(running),
+		.frame_ok(frame_ok),
+		.at_boundary(at_boundary),
+		.fsync_rise((FSYNC_GATE != 0) && fsync_rise),
+		.pending(),
+		.start(gated_start)
+	);
+	wire start_ok = (FSYNC_GATE != 0) ? gated_start : frame_ok;
+	wire arm = !running && start_ok;
 
 	generate
 		if (USE_RESERVED_ROM != 0) begin : g_reserved_rom
@@ -311,7 +393,7 @@ module mipi_gen_uyvy_lane #(
 		if (arm)
 			running <= 1'b1;
 		else if (step && frame_last)
-			running <= frame_ok;
+			running <= start_ok;
 	end
 
 	always @(posedge clk) begin
@@ -335,7 +417,7 @@ module mipi_gen_uyvy_lane #(
 			frame_number <= frame_number + 32'd1;
 	end
 
-	assign frame_start = arm || (step && frame_last && frame_ok);
+	assign frame_start = arm || (step && frame_last && start_ok);
 	assign frame_done = step && frame_last;
 	assign pix_ready = image_beat && running && tready;
 

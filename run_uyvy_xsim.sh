@@ -36,11 +36,31 @@ run_test tb_lane_uyvy \
     "$ROOT/project_1.srcs/sources_1/new/uyvy_gearbox.v" \
     "$ROOT/project_1.srcs/sources_1/new/lane_inject_uyvy.v"
 
+run_test tb_fsync_permit \
+    "$ROOT/project_1.srcs/sources_1/new/fsync_permit.v"
+
+run_test tb_fsync_irq \
+    "$ROOT/project_1.srcs/sources_1/new/fsync_irq.v"
+
+run_test tb_fsync_gate \
+    "$ROOT/project_1.srcs/sources_1/new/fsync_permit.v" \
+    "$ROOT/project_1.srcs/sources_1/new/mipi_gen_uyvy.v"
+
 run_test tb_mipi_gen_uyvy \
+    "$ROOT/project_1.srcs/sources_1/new/fsync_permit.v" \
     "$ROOT/project_1.srcs/sources_1/new/mipi_gen_uyvy.v"
 
 run_test tb_mipi_gen_uyvy_reserved_rom \
+    "$ROOT/project_1.srcs/sources_1/new/fsync_permit.v" \
     "$ROOT/project_1.srcs/sources_1/new/mipi_gen_uyvy.v"
 
 run_test tb_mipi_line_gap_diag \
+    "$ROOT/project_1.srcs/sources_1/new/fsync_permit.v" \
     "$ROOT/project_1.srcs/sources_1/new/mipi_gen_uyvy.v"
+
+run_test tb_mipi_frame_period \
+    "$ROOT/project_1.srcs/sources_1/new/fsync_permit.v" \
+    "$ROOT/project_1.srcs/sources_1/new/mipi_gen_uyvy.v"
+
+run_test tb_fsync_mon \
+    "$ROOT/project_1.srcs/sources_1/new/fsync_mon.v"

@@ -28,6 +28,12 @@ set_property LOC BUFG_GT_X0Y41 [get_cells -hierarchical -regexp {.*gen_cpll_cal_
 set_property PACKAGE_PIN AE5 [get_ports CLK_200m_clk_p]
 set_property IOSTANDARD DIFF_SSTL12 [get_ports CLK_200m_clk_p]
 
+# tx4 MAX96712 MFP8, measured 1.8 V, 30 Hz. Bank 45 HD.
+set_property PACKAGE_PIN D10 [get_ports fsync_in]
+set_property IOSTANDARD LVCMOS18 [get_ports fsync_in]
+set_property PULLTYPE PULLDOWN [get_ports fsync_in]
+set_false_path -from [get_ports fsync_in]
+
 # The PCIe diagnostic Gray counter crosses from XDMA axi_aclk into PS pl_clk0.
 # Only the first ASYNC_REG stage is unconstrained; the second stage remains timed.
 set pcie_diag_axi_meta_cells [get_cells -hierarchical -filter \

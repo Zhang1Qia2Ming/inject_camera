@@ -12,6 +12,8 @@
 #include "xil_cache.h"
 #include "xil_io.h"
 #include "xparameters.h"
+#include "xtime_l.h"
+#include "xuartps_hw.h"
 #include "xiicps.h"
 #include "i2c/PS_i2c.h"
 #include "xgpiops.h"
@@ -254,6 +256,74 @@ u32 InitializeCsiRxSs(void)
 	return XST_SUCCESS;
 }
 
+#define FSYNC_CTRL_BASE 0x80040000u
+#define FSYNC_LINE_MAX 32
+
+static char fsync_line[FSYNC_LINE_MAX];
+static int fsync_line_len;
+static int fsync_line_overflow;
+
+static void fsync_handle_line(void)
+{
+	fsync_line[fsync_line_len] = '\0';
+	if (fsync_line_overflow) {
+		xil_printf("unknown command\r\n");
+	} else if (fsync_line_len == 0) {
+		/* A bare CR/LF is not a command. */
+	} else if (strcmp(fsync_line, "fsync_start") == 0) {
+		Xil_Out32(FSYNC_CTRL_BASE + 0x00u, 1u);
+		xil_printf("fsync started\r\n");
+	} else if (strcmp(fsync_line, "fsync_stop") == 0) {
+		Xil_Out32(FSYNC_CTRL_BASE + 0x00u, 0u);
+		xil_printf("fsync stopped\r\n");
+	} else {
+		xil_printf("unknown command\r\n");
+	}
+	fsync_line_len = 0;
+	fsync_line_overflow = 0;
+}
+
+static void fsync_poll_uart(void)
+{
+	while (XUartPs_IsReceiveData(XPAR_XUARTPS_0_BASEADDR)) {
+		char c = (char)XUartPs_RecvByte(XPAR_XUARTPS_0_BASEADDR);
+
+		if (c == '\r' || c == '\n') {
+			if (c == '\n' && fsync_line_len == 0 && !fsync_line_overflow)
+				continue;
+			fsync_handle_line();
+		} else if (fsync_line_len < FSYNC_LINE_MAX - 1) {
+			fsync_line[fsync_line_len++] = c;
+		} else {
+			fsync_line_overflow = 1;
+		}
+	}
+}
+
+static void fsync_service(void)
+{
+	XTime next;
+	XTime now;
+
+	XTime_GetTime(&next);
+	next += 3ULL * COUNTS_PER_SECOND;
+	for (;;) {
+		fsync_poll_uart();
+		XTime_GetTime(&now);
+		if (now >= next) {
+			u32 edges = Xil_In32(FSYNC_CTRL_BASE + 0x04u);
+
+			if (edges == 0)
+				xil_printf("[error] fsync missing\r\n");
+			else
+				xil_printf("everything is ok\r\n");
+			next += 3ULL * COUNTS_PER_SECOND;
+			if (now >= next)
+				next = now + 3ULL * COUNTS_PER_SECOND;
+		}
+	}
+}
+
 int main(void)
 {
 
@@ -301,13 +371,7 @@ int main(void)
 			MAX717_rdid(&ps_i2c0);
 			//senser_rdid(&ps_i2c0);
 			xil_printf("gmsl_debug_loop_start!\r\n");
-			while (1) {
-				frame_vdma_status();
-				MAX9296_rdid(&ps_i2c0);
-				usleep(100);
-				MAX717_debug_dump(&ps_i2c0);
-				sleep(1);
-			}
+			fsync_service();
 #endif
 	return 0;
 }

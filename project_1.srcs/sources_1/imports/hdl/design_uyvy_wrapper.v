@@ -1,7 +1,7 @@
 //Copyright 1986-2020 Xilinx, Inc. All Rights Reserved.
 //--------------------------------------------------------------------------------
 //Tool Version: Vivado v.2020.2 (lin64) Build 3064766 Wed Nov 18 09:12:47 MST 2020
-//Date        : Fri Nov  6 14:42:34 2026
+//Date        : Tue Nov 17 20:20:58 2026
 //Host        : ubuntu running 64-bit Ubuntu 22.04.3 LTS
 //Command     : generate_target design_uyvy_wrapper.bd
 //Design      : design_uyvy_wrapper
@@ -12,6 +12,7 @@
 module design_uyvy_wrapper
    (CLK_200m_clk_n,
     CLK_200m_clk_p,
+    fsync_in,
     mipi_phy_if_0_clk_n,
     mipi_phy_if_0_clk_p,
     mipi_phy_if_0_data_n,
@@ -37,6 +38,7 @@ module design_uyvy_wrapper
     pcie_rst_n);
   input CLK_200m_clk_n;
   input CLK_200m_clk_p;
+  input fsync_in;
   output mipi_phy_if_0_clk_n;
   output mipi_phy_if_0_clk_p;
   output [3:0]mipi_phy_if_0_data_n;
@@ -63,6 +65,7 @@ module design_uyvy_wrapper
 
   wire CLK_200m_clk_n;
   wire CLK_200m_clk_p;
+  wire fsync_in;
   wire mipi_phy_if_0_clk_n;
   wire mipi_phy_if_0_clk_p;
   wire [3:0]mipi_phy_if_0_data_n;
@@ -90,6 +93,7 @@ module design_uyvy_wrapper
   design_uyvy design_uyvy_i
        (.CLK_200m_clk_n(CLK_200m_clk_n),
         .CLK_200m_clk_p(CLK_200m_clk_p),
+        .fsync_in(fsync_in),
         .mipi_phy_if_0_clk_n(mipi_phy_if_0_clk_n),
         .mipi_phy_if_0_clk_p(mipi_phy_if_0_clk_p),
         .mipi_phy_if_0_data_n(mipi_phy_if_0_data_n),

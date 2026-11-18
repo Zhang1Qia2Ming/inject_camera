@@ -35,7 +35,8 @@ module tb_mipi_gen_uyvy;
 		.tvalid(tvalid), .tdata(tdata), .tready(tready),
 		.frame_ok(frame_ok), .frame_start(frame_start),
 		.frame_done(frame_done), .pix_data(pix_data),
-		.pix_valid(pix_valid), .pix_ready(pix_ready)
+		.pix_valid(pix_valid), .pix_ready(pix_ready),
+		.fsync_rise(1'b0)
 	);
 
 	always @(posedge clk) begin
