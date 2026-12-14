@@ -65,8 +65,9 @@ if {$irq_ack ne ""} {
 if {[llength [get_bd_cells -quiet fsync_ctrl_0]] == 0} {
   create_bd_cell -type module -reference fsync_ctrl fsync_ctrl_0
 }
-if {[get_property CONFIG.NUM_MI [get_bd_cells axi_interconnect_0]] != 9} {
-  error "UYVY fsync switch verification failed: axi_interconnect_0 NUM_MI changed"
+set uyvy_mi [get_property CONFIG.NUM_MI [get_bd_cells axi_interconnect_0]]
+if {$uyvy_mi != 9 && $uyvy_mi != 10} {
+  error "UYVY fsync switch verification failed: axi_interconnect_0 NUM_MI is $uyvy_mi"
 }
 proc uyvy_join {src dst} {
   set src_pin [get_bd_pins $src]
@@ -134,12 +135,128 @@ if {$tied_net eq "" || $tied_net ne $zero_net} {
 }
 puts "UYVY_FSYNC_CTRL_WIRED offset=$ctrl_offset_norm"
 
+set d10_v [file join $root project_1.srcs sources_1 new d10_pcie_time.v]
+if {[llength [get_files -quiet -of_objects [get_filesets sources_1] */d10_pcie_time.v]] == 0} {
+  add_files -fileset sources_1 $d10_v
+}
+set arm_v [file join $root project_1.srcs sources_1 new fsync_arm.v]
+if {[llength [get_files -quiet -of_objects [get_filesets sources_1] */fsync_arm.v]] == 0} {
+  add_files -fileset sources_1 $arm_v
+}
+update_compile_order -fileset sources_1
+update_ip_catalog -rebuild -scan_changes
+if {[llength [get_bd_cells -quiet d10_pcie_time_0]] != 0} {
+  delete_bd_objs [get_bd_cells d10_pcie_time_0]
+}
+create_bd_cell -type module -reference d10_pcie_time d10_pcie_time_0
+if {[llength [get_bd_pins -quiet d10_pcie_time_0/pcie_fsync_permit]] == 0} {
+  error "d10_pcie_time_0 was created without pcie_fsync_permit"
+}
+if {[get_property CONFIG.NUM_MI [get_bd_cells axi_interconnect_0]] != 10} {
+  set_property CONFIG.NUM_MI {10} [get_bd_cells axi_interconnect_0]
+}
+uyvy_join zynq_ultra_ps_e_0/pl_clk0 axi_interconnect_0/M09_ACLK
+uyvy_join proc_sys_reset_100m/peripheral_aresetn axi_interconnect_0/M09_ARESETN
+uyvy_join zynq_ultra_ps_e_0/pl_clk0 d10_pcie_time_0/s_axi_aclk
+uyvy_join proc_sys_reset_100m/peripheral_aresetn d10_pcie_time_0/s_axi_aresetn
+uyvy_join mipi_gen_0/clk d10_pcie_time_0/fclk
+uyvy_join proc_sys_reset_mipi/peripheral_aresetn d10_pcie_time_0/fresetn
+uyvy_join mipi_gen_0/fsync_mon_rise d10_pcie_time_0/mon_rise
+set d10_intf [get_bd_intf_pins d10_pcie_time_0/S_AXI]
+set d10_ic [get_bd_intf_pins axi_interconnect_0/M09_AXI]
+set d10_net [get_bd_intf_nets -quiet -of_objects $d10_intf]
+set d10_ic_net [get_bd_intf_nets -quiet -of_objects $d10_ic]
+if {$d10_net eq "" || $d10_net ne $d10_ic_net} {
+  if {$d10_net ne ""} {
+    disconnect_bd_intf_net $d10_net $d10_intf
+  }
+  connect_bd_intf_net $d10_ic $d10_intf
+}
+set d10_seg [get_bd_addr_segs -quiet d10_pcie_time_0/S_AXI/*]
+if {[llength $d10_seg] == 0} {
+  error "d10_pcie_time has no PS address segment"
+}
+assign_bd_address -offset 0x80050000 -range 0x00010000 \
+  -target_address_space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data] \
+  $d10_seg -force
+
+set_property CONFIG.axilite_master_en {true} [get_bd_cells xdma_0]
+# The host bridge window is 1 MB. A 1 MB AXI-Lite BAR consumes it and leaves
+# the 64 KB XDMA config BAR unassigned, so the driver never creates H2C nodes.
+set_property CONFIG.axilite_master_size {64} [get_bd_cells xdma_0]
+set_property CONFIG.axilite_master_scale {Kilobytes} [get_bd_cells xdma_0]
+uyvy_join xdma_0/axi_aclk d10_pcie_time_0/pcie_aclk
+uyvy_join xdma_0/axi_aresetn d10_pcie_time_0/pcie_aresetn
+set pcie_intf [get_bd_intf_pins d10_pcie_time_0/S_AXI_PCIE]
+set xdma_lite [get_bd_intf_pins xdma_0/M_AXI_LITE]
+set pcie_net [get_bd_intf_nets -quiet -of_objects $pcie_intf]
+set lite_net [get_bd_intf_nets -quiet -of_objects $xdma_lite]
+if {$pcie_net eq "" || $pcie_net ne $lite_net} {
+  if {$pcie_net ne ""} {
+    disconnect_bd_intf_net $pcie_net $pcie_intf
+  }
+  connect_bd_intf_net $xdma_lite $pcie_intf
+}
+assign_bd_address -offset 0x00000000 -range 0x00010000 \
+  -target_address_space [get_bd_addr_spaces xdma_0/M_AXI_LITE] \
+  [get_bd_addr_segs d10_pcie_time_0/S_AXI_PCIE/*] -force
+set pcie_bar_range ""
+foreach seg [get_bd_addr_segs -of_objects [get_bd_addr_spaces xdma_0/M_AXI_LITE]] {
+  if {[string match *d10_pcie_time* $seg]} {
+    set pcie_bar_range [get_property RANGE $seg]
+    puts "UYVY_D10_PCIE_BAR $seg range=$pcie_bar_range offset=[get_property OFFSET $seg]"
+  }
+}
+if {$pcie_bar_range ne "64K" && $pcie_bar_range ne "0x00010000"} {
+  error "d10 PCIe BAR range is $pcie_bar_range"
+}
+
+set c2h_valid [get_bd_pins xdma_0/s_axis_c2h_tvalid_0]
+set c2h_net [get_bd_nets -quiet -of_objects $c2h_valid]
+if {$c2h_net ne ""} {
+  disconnect_bd_net $c2h_net $c2h_valid
+  set c2h_last [get_bd_pins xdma_0/s_axis_c2h_tlast_0]
+  set c2h_last_net [get_bd_nets -quiet -of_objects $c2h_last]
+  if {$c2h_last_net ne ""} {
+    disconnect_bd_net $c2h_last_net $c2h_last
+  }
+}
+uyvy_join d10_pcie_time_0/m_axis_c2h_tvalid xdma_0/s_axis_c2h_tvalid_0
+uyvy_join d10_pcie_time_0/m_axis_c2h_tlast xdma_0/s_axis_c2h_tlast_0
+uyvy_join d10_pcie_time_0/m_axis_c2h_tdata xdma_0/s_axis_c2h_tdata_0
+uyvy_join xdma_0/s_axis_c2h_tready_0 d10_pcie_time_0/m_axis_c2h_tready
+if {[llength [get_bd_pins -quiet xdma_0/s_axis_c2h_tkeep_0]] != 0} {
+  uyvy_join d10_pcie_time_0/m_axis_c2h_tkeep xdma_0/s_axis_c2h_tkeep_0
+}
+puts "UYVY_D10_PCIE_TIME_WIRED"
+
+if {[llength [get_bd_cells -quiet fsync_arm_0]] != 0} {
+  delete_bd_objs [get_bd_cells fsync_arm_0]
+}
+create_bd_cell -type module -reference fsync_arm fsync_arm_0
+set mipi_en [get_bd_pins mipi_gen_0/fsync_en]
+set mipi_en_net [get_bd_nets -quiet -of_objects $mipi_en]
+if {$mipi_en_net ne ""} {
+  disconnect_bd_net $mipi_en_net $mipi_en
+}
+uyvy_join fsync_ctrl_0/fsync_en fsync_arm_0/ps_en
+uyvy_join d10_pcie_time_0/pcie_fsync_permit fsync_arm_0/pcie_permit
+uyvy_join fsync_arm_0/fsync_en mipi_gen_0/fsync_en
+puts "UYVY_FSYNC_ARM_WIRED"
+
 # Module-reference OOC runs are not invalidated reliably when their RTL
 # changes. Reset every mipi_gen OOC run so implementation cannot reuse an
 # older netlist. The live cell is design_uyvy_mipi_gen_0_2.
 foreach mipi_gen_run [get_runs -quiet design_uyvy_mipi_gen_0_*_synth_1] {
   reset_run $mipi_gen_run
   puts "UYVY_MIPI_GEN_OOC_RESET $mipi_gen_run"
+}
+
+# Same stale-OOC problem as mipi_gen. The C2H producer lives in this module,
+# so an old netlist would ship the previous trigger.
+foreach d10_run [get_runs -quiet design_uyvy_d10_pcie_time_0_*_synth_1] {
+  reset_run $d10_run
+  puts "UYVY_D10_OOC_RESET $d10_run"
 }
 
 # The UYVY design has a dedicated ATG register image that enables CSI-2
@@ -165,6 +282,10 @@ foreach atg_run {
   }
 }
 generate_target all $bd
+foreach d10_run [get_runs -quiet design_uyvy_d10_pcie_time_0_*_synth_1] {
+  reset_run $d10_run
+  puts "UYVY_D10_OOC_RESET_AFTER_GENERATE $d10_run"
+}
 set mipi_gen_products [glob -nocomplain [file join $root project_1.srcs sources_1 bd design_uyvy ip design_uyvy_mipi_gen_0_* synth design_uyvy_mipi_gen_0_*.v]]
 if {[llength $mipi_gen_products] != 1} {
   error "UYVY fsync verification failed: expected one mipi_gen synth product, found [llength $mipi_gen_products]"
@@ -257,6 +378,11 @@ foreach {property expected} {
   CONFIG.pl_link_cap_max_link_speed 8.0_GT/s
   CONFIG.pl_link_cap_max_link_width X4
   CONFIG.axisten_freq 250
+  CONFIG.axilite_master_en true
+  CONFIG.axilite_master_size 64
+  CONFIG.axilite_master_scale Kilobytes
+  CONFIG.xdma_size 64
+  CONFIG.xdma_scale Kilobytes
 } {
   set actual [get_property $property $xdma]
   if {$actual ne $expected} {
@@ -290,6 +416,12 @@ if {[info exists ::env(UYVY_STOP_BEFORE_IMPL)] && $::env(UYVY_STOP_BEFORE_IMPL) 
   puts "UYVY_STOP_BEFORE_IMPL"
   close_project
   return
+}
+
+set gate_script [file join $root rtl_sim_gate run_gate.sh]
+puts "UYVY_RTL_GATE $gate_script"
+if {[catch {exec /bin/bash $gate_script >@stdout 2>@stderr} gate_error]} {
+  error "RTL sim gate failed: $gate_error"
 }
 
 reset_run synth_uyvy

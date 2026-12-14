@@ -1,7 +1,7 @@
 Copyright 1986-2020 Xilinx, Inc. All Rights Reserved.
 ------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2020.2 (lin64) Build 3064766 Wed Nov 18 09:12:47 MST 2020
-| Date         : Tue Nov 17 22:01:30 2026
+| Date         : Wed Nov 25 21:46:09 2026
 | Host         : ubuntu running 64-bit Ubuntu 22.04.3 LTS
 | Command      : report_utilization -file /data/work/gmsl_4ev/code/mipi_gmsl/zu4_pcie_gmsl_tx1rx1_6gloop/uyvy_utilization.rpt
 | Design       : design_uyvy_wrapper
@@ -32,17 +32,17 @@ Table of Contents
 +----------------------------+-------+-------+-----------+-------+
 |          Site Type         |  Used | Fixed | Available | Util% |
 +----------------------------+-------+-------+-----------+-------+
-| CLB LUTs                   | 49956 |     0 |     87840 | 56.87 |
-|   LUT as Logic             | 44467 |     0 |     87840 | 50.62 |
-|   LUT as Memory            |  5489 |     0 |     57600 |  9.53 |
-|     LUT as Distributed RAM |  4284 |     0 |           |       |
-|     LUT as Shift Register  |  1205 |     0 |           |       |
-| CLB Registers              | 65527 |     0 |    175680 | 37.30 |
-|   Register as Flip Flop    | 65527 |     0 |    175680 | 37.30 |
+| CLB LUTs                   | 51165 |     0 |     87840 | 58.25 |
+|   LUT as Logic             | 45586 |     0 |     87840 | 51.90 |
+|   LUT as Memory            |  5579 |     0 |     57600 |  9.69 |
+|     LUT as Distributed RAM |  4302 |     0 |           |       |
+|     LUT as Shift Register  |  1277 |     0 |           |       |
+| CLB Registers              | 67941 |     0 |    175680 | 38.67 |
+|   Register as Flip Flop    | 67941 |     0 |    175680 | 38.67 |
 |   Register as Latch        |     0 |     0 |    175680 |  0.00 |
-| CARRY8                     |   905 |     0 |     14640 |  6.18 |
-| F7 Muxes                   |   317 |     0 |     58560 |  0.54 |
-| F8 Muxes                   |    44 |     0 |     29280 |  0.15 |
+| CARRY8                     |   937 |     0 |     14640 |  6.40 |
+| F7 Muxes                   |   325 |     0 |     58560 |  0.55 |
+| F8 Muxes                   |    46 |     0 |     29280 |  0.16 |
 | F9 Muxes                   |     0 |     0 |     14640 |  0.00 |
 +----------------------------+-------+-------+-----------+-------+
 
@@ -61,8 +61,8 @@ Table of Contents
 | 0     |          Yes |           - |            - |
 | 333   |          Yes |           - |          Set |
 | 1299  |          Yes |           - |        Reset |
-| 1485  |          Yes |         Set |            - |
-| 62410 |          Yes |       Reset |            - |
+| 1503  |          Yes |         Set |            - |
+| 64806 |          Yes |       Reset |            - |
 +-------+--------------+-------------+--------------+
 
 
@@ -72,28 +72,28 @@ Table of Contents
 +--------------------------------------------+-------+-------+-----------+-------+
 |                  Site Type                 |  Used | Fixed | Available | Util% |
 +--------------------------------------------+-------+-------+-----------+-------+
-| CLB                                        | 10419 |     0 |     14640 | 71.17 |
-|   CLBL                                     |  5032 |     0 |           |       |
-|   CLBM                                     |  5387 |     0 |           |       |
-| LUT as Logic                               | 44467 |     0 |     87840 | 50.62 |
-|   using O5 output only                     |  1625 |       |           |       |
-|   using O6 output only                     | 31872 |       |           |       |
-|   using O5 and O6                          | 10970 |       |           |       |
-| LUT as Memory                              |  5489 |     0 |     57600 |  9.53 |
-|   LUT as Distributed RAM                   |  4284 |     0 |           |       |
+| CLB                                        | 10537 |     0 |     14640 | 71.97 |
+|   CLBL                                     |  5095 |     0 |           |       |
+|   CLBM                                     |  5442 |     0 |           |       |
+| LUT as Logic                               | 45586 |     0 |     87840 | 51.90 |
+|   using O5 output only                     |  1906 |       |           |       |
+|   using O6 output only                     | 32595 |       |           |       |
+|   using O5 and O6                          | 11085 |       |           |       |
+| LUT as Memory                              |  5579 |     0 |     57600 |  9.69 |
+|   LUT as Distributed RAM                   |  4302 |     0 |           |       |
 |     using O5 output only                   |     0 |       |           |       |
 |     using O6 output only                   |   182 |       |           |       |
-|     using O5 and O6                        |  4102 |       |           |       |
-|   LUT as Shift Register                    |  1205 |     0 |           |       |
-|     using O5 output only                   |     6 |       |           |       |
-|     using O6 output only                   |   717 |       |           |       |
-|     using O5 and O6                        |   482 |       |           |       |
-| CLB Registers                              | 65527 |     0 |    175680 | 37.30 |
-|   Register driven from within the CLB      | 35924 |       |           |       |
-|   Register driven from outside the CLB     | 29603 |       |           |       |
-|     LUT in front of the register is unused | 19011 |       |           |       |
-|     LUT in front of the register is used   | 10592 |       |           |       |
-| Unique Control Sets                        |  3034 |       |     29280 | 10.36 |
+|     using O5 and O6                        |  4120 |       |           |       |
+|   LUT as Shift Register                    |  1277 |     0 |           |       |
+|     using O5 output only                   |     3 |       |           |       |
+|     using O6 output only                   |   790 |       |           |       |
+|     using O5 and O6                        |   484 |       |           |       |
+| CLB Registers                              | 67941 |     0 |    175680 | 38.67 |
+|   Register driven from within the CLB      | 36739 |       |           |       |
+|   Register driven from outside the CLB     | 31202 |       |           |       |
+|     LUT in front of the register is unused | 19586 |       |           |       |
+|     LUT in front of the register is used   | 11616 |       |           |       |
+| Unique Control Sets                        |  3108 |       |     29280 | 10.61 |
 +--------------------------------------------+-------+-------+-----------+-------+
 * * Note: Available Control Sets calculated as Slices * 2, Review the Control Sets Report for more information regarding control sets.
 
@@ -216,25 +216,25 @@ Table of Contents
 +------------------+-------+---------------------+
 |     Ref Name     |  Used | Functional Category |
 +------------------+-------+---------------------+
-| FDRE             | 62410 |            Register |
-| LUT6             | 16805 |                 CLB |
-| LUT3             | 13029 |                 CLB |
-| LUT4             |  9457 |                 CLB |
-| LUT5             |  8799 |                 CLB |
-| RAMD32           |  7064 |                 CLB |
-| LUT2             |  5919 |                 CLB |
-| FDSE             |  1485 |            Register |
-| LUT1             |  1428 |                 CLB |
-| SRL16E           |  1307 |                 CLB |
+| FDRE             | 64806 |            Register |
+| LUT6             | 17227 |                 CLB |
+| LUT3             | 13493 |                 CLB |
+| LUT4             |  9570 |                 CLB |
+| LUT5             |  8992 |                 CLB |
+| RAMD32           |  7096 |                 CLB |
+| LUT2             |  5977 |                 CLB |
+| FDSE             |  1503 |            Register |
+| LUT1             |  1412 |                 CLB |
+| SRL16E           |  1332 |                 CLB |
 | FDCE             |  1299 |            Register |
-| RAMS32           |  1158 |                 CLB |
-| CARRY8           |   905 |                 CLB |
-| SRLC32E          |   378 |                 CLB |
+| RAMS32           |  1162 |                 CLB |
+| CARRY8           |   937 |                 CLB |
+| SRLC32E          |   427 |                 CLB |
 | FDPE             |   333 |            Register |
-| MUXF7            |   317 |                 CLB |
+| MUXF7            |   325 |                 CLB |
 | RAMD64E          |   128 |                 CLB |
 | RAMB36E2         |   101 |            BLOCKRAM |
-| MUXF8            |    44 |                 CLB |
+| MUXF8            |    46 |                 CLB |
 | RAMS64E          |    36 |                 CLB |
 | TX_BITSLICE      |    15 |                 I/O |
 | OBUFDS_DPHY      |    15 |              Others |
@@ -287,7 +287,7 @@ Table of Contents
 | design_uyvy_proc_sys_reset_pcie_0     |    1 |
 | design_uyvy_proc_sys_reset_mipi_0     |    1 |
 | design_uyvy_proc_sys_reset_100m_0     |    1 |
-| design_uyvy_mipi_gen_0_2              |    1 |
+| design_uyvy_mipi_gen_0_0              |    1 |
 | design_uyvy_mipi_csi2_tx_subsyst_2_0  |    1 |
 | design_uyvy_mipi_csi2_tx_subsyst_1_0  |    1 |
 | design_uyvy_mipi_csi2_tx_subsyst_0_0  |    1 |
@@ -297,6 +297,8 @@ Table of Contents
 | design_uyvy_lane_inject_0_0           |    1 |
 | design_uyvy_ila_0_0                   |    1 |
 | design_uyvy_fsync_ctrl_0_0            |    1 |
+| design_uyvy_fsync_arm_0_2             |    1 |
+| design_uyvy_d10_pcie_time_0_2         |    1 |
 | design_uyvy_clk_wiz_0_0               |    1 |
 | design_uyvy_axis_subset_converter_2_0 |    1 |
 | design_uyvy_axis_subset_converter_1_0 |    1 |
@@ -307,6 +309,7 @@ Table of Contents
 | design_uyvy_axi_traffic_gen_2_0       |    1 |
 | design_uyvy_axi_traffic_gen_1_0       |    1 |
 | design_uyvy_axi_traffic_gen_0_0       |    1 |
+| design_uyvy_auto_pc_5                 |    1 |
 | design_uyvy_auto_pc_4                 |    1 |
 | design_uyvy_auto_pc_3                 |    1 |
 | design_uyvy_auto_pc_2                 |    1 |

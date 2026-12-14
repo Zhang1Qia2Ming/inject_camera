@@ -48,4 +48,13 @@ set pcie_diag_lane_meta_cells [get_cells -hierarchical -filter \
 set_false_path -quiet -to [get_pins -quiet \
     -of_objects $pcie_diag_lane_meta_cells -filter {REF_PIN_NAME == D}]
 
+# d10's first synchronizer stage crosses unrelated clocks. Vivado's XDC
+# reader rejects if/foreach, so each register is named here. 6.667 ns is one
+# 150 MHz period; 4.000 ns is one 250 MHz period. The second stage stays timed.
+set_max_delay -quiet -datapath_only 6.667 -to [get_pins -quiet -hierarchical -filter {NAME =~ *d10_pcie_time_0/inst/phc_meta_reg*/D}]
+set_max_delay -quiet -datapath_only 6.667 -to [get_pins -quiet -hierarchical -filter {NAME =~ *d10_pcie_time_0/inst/permit_meta_reg*/D}]
+set_max_delay -quiet -datapath_only 6.667 -to [get_pins -quiet -hierarchical -filter {NAME =~ *d10_pcie_time_0/inst/host_toggle_meta_reg*/D}]
+set_max_delay -quiet -datapath_only 4.000 -to [get_pins -quiet -hierarchical -filter {NAME =~ *d10_pcie_time_0/inst/record_meta_reg*/D}]
+set_max_delay -quiet -datapath_only 4.000 -to [get_pins -quiet -hierarchical -filter {NAME =~ *d10_pcie_time_0/inst/edge_tog_meta_reg*/D}]
+
 set_property BITSTREAM.GENERAL.COMPRESS TRUE [current_design]

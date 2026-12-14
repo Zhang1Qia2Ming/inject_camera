@@ -360,7 +360,18 @@ lane1 前广：30Hz源，每帧发送1次
 lane2 后视：10Hz源，每帧连续发送3次
 ```
 
-日志计数仍表示物理输出帧数。严格 30 fps 及软件重复帧只保证频率和播放速度，不等于注入卡与域控真实相机已经完成共同硬件 FSYNC。
+日志计数仍表示物理输出帧数。严格 30 fps 及软件重复帧保证的是播放节拍。
+注入卡 DDR→MIPI 的启动许可是 D10 上升沿，规则和串口开关见
+《PCIe-DDR-MIPI三路UYVY422注入全流程报告》第 10.5、10.6 节。稳定回灌时
+每个被放行的上升沿都有已发布的完整帧，不需要再加保持沿的逻辑。某一拍帧
+还没写完就丢掉该拍。这不表示 Thor 曝光级同步已经验收通过。
+
+PS UART0 115200。复位后开关接通。`fsync_start` 应答 `fsync started`，
+`fsync_stop` 应答 `fsync stopped`。心跳每 3 秒一行：有方波为
+`everything is ok`，连续 3 秒没有方波为 `[error] fsync missing`。
+`fsync_start` / `fsync_stop` 若写完没有应答且心跳停止，是 PL 写通道要求
+地址和数据同一拍，需要换入已修正写握手的 BOOT 后重新上电。UYVY 的 A53
+必须带 `-DVIDEO_FORMAT_UYVY` 编译，VDMA 行宽为 7680。
 
 ## 9. 运行控制
 

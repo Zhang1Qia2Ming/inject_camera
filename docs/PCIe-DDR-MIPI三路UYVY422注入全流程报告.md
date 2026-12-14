@@ -4,8 +4,8 @@
 > 工具版本：Vivado / Vitis 2020.2
 > FPGA：XCZU4EV-SFVC784-2-I
 > 当前格式：3840×2160 packed UYVY422，三路物理输出30 Hz
-> 文档状态：服务器→PCIe→注入卡→GMSL→ThorA NvSIPL三路实测通过
-> 最后验证时间：2026-11-09
+> 文档状态：服务器→PCIe→注入卡→GMSL→ThorA NvSIPL三路实测通过；D10 上升沿、C2H 授时、许可联合发布和槽锁见第 3.3、10.5、10.7 节
+> 最后验证时间：2026-11-09（自由运行稳定性）；D10 门控与串口行为更新于 2026-11-18；C2H 授时、许可和槽锁更新于 2026-11-25
 
 本文只描述当前UYVY422主版本。RAW12历史架构、二次ISP实验和早期首拍问题
 保留在同目录《PCIe → DDR → MIPI 三路注入全流程报告》中，不在本文重复展开。
@@ -52,8 +52,9 @@ MCAP中的三路H.265
 ### 0.3 当前没有宣称的能力
 
 - 生产`camera_service`的NvSciStream、Img2D和H265网页发布尚未完成验收；
-- 三路只有逻辑时间轴对齐，没有来自MAX96717的硬件FSYNC输入；
-- 七路流式注入尚未实现；
+- `physical_sync` 与 `hardware_fsync` 仍为 `NOT_RUN`。D10 上升沿已经参与放行，本文不把它写成 Thor/NvSIPL 曝光级同步通过；
+- 2026-11-25 22:13 这轮联合播放的 `thor_nvsipl` 为 `NOT_RUN`。第 16 节的 NvSIPL 稳定性仍是 2026-11-09 的证据，没有记入这轮；
+- 七路流式注入尚未实现。Sensor4–7 只在主机上排程，不写 H2C；
 - 当前三路上位机仍会预加载部分无压缩UYVY帧，不适合直接扩展到七路。
 
 ### 0.4 参考媒体
@@ -208,6 +209,10 @@ flowchart LR
 - 一个正在由主机写入。
 
 它比单缓冲和双缓冲提供更大的跨时钟域与调度余量。代价是DDR占用增加。
+
+2026-11-25 起，`frame_slot` 用四个状态把读写隔开：`EMPTY`、`WRITING`、`FULL`、`READING`。写指针只能进入 `EMPTY` 槽，读指针只能取 `FULL` 槽。正在读的槽不可写，正在写的槽不可读，写指针不能比读指针多绕一圈。没有完整帧时丢掉这个上升沿，不重复上一帧。A53 仍把读写通道指到同一组三个地址，`EnableSync` 保持关闭；槽锁由 `wr_ready` 和 `frame_ok` 实现，不靠逐行核对像素。
+
+2026-11-25 冷启动后的播放中，同一时刻的一路画面肉眼看没有上下帧交错。这是槽锁的观察结果，不把 `hardware_fsync` 或 `physical_sync` 记成通过。
 
 ## 4. UYVY数据合同
 
@@ -377,9 +382,10 @@ lane 2 frames 30
 
 ### 6.4 当前同步边界
 
-固定比例保证素材帧索引在相同逻辑周期回卷，但三路线程仍由Linux调度。板上
-也没有来自MAX96717的FSYNC输入。因此当前结果是“内容时间轴一致”，不是
-“微秒级曝光同步”。
+固定比例保证素材帧索引在相同逻辑周期回卷，三路线程仍由 Linux 调度。
+DDR→MIPI 的启动许可来自 D10 上升沿，见第 10.5 节。主机写入和雷达发送跟
+这条沿对齐，见第 10.7 节。内容时间轴对齐和曝光级同步是两件事，后者不在
+本文验收范围内。
 
 ## 7. PCIe与XDMA
 
@@ -550,7 +556,7 @@ frame SOF  第一行第一拍
 
 AXIS subset converter保持96 bit数据，并把输入DT字段重映射到PG260
 `TUSER[6:1]`。当前BD的subset converter是12 byte输入、12 byte输出，
-`TDATA_REMAP=tdata[95:0]`，不是早期版本的8 byte输入或64→96 bit补宽配置。
+`TDATA_REMAP=tdata[95:0]`。
 
 ### 10.4 一帧发送
 
@@ -572,6 +578,83 @@ sequenceDiagram
     Gen->>CSI: 4条底部EBD行
     Gen->>Slot: frame_done
 ```
+
+### 10.5 D10 上升沿与完整帧
+
+域控 MAX96712 的 MFP8 经飞线接到 Zynq D10，电平约 1.8 V，约 29.999 Hz，
+占空比约 50%。D10 是 LVCMOS18。这一路上升沿是 tx1、tx2、tx4 三路的共同
+发送许可，接在各路 `frame_start` 之前。它不驱动 VDMA `mm2s_fsync`，也不
+接到 XDMA `usr_irq`。`usr_irq_req` 固定为 0。雷达发送时刻使用同一条
+`edge0`，见第 10.7 节。
+
+`frame_ok` 是电平，不是沿，也不是逐行像素检查。它表示读指针即将使用的槽
+处于 `FULL`。正在读当前槽时，只有另一槽已经 `FULL`，`frame_ok` 才为 1。
+上升沿到来时采样这个电平：
+
+- 该路空闲且 `frame_ok=1`：这一拍启动 DDR→MIPI；
+- 该路空闲且 `frame_ok=0`：丢掉这一拍，不保留这个沿，不重复上一帧；
+- 该路正在发送：这一拍锁存一次。当前帧走到帧尾时，若下一帧已经完整，立刻
+  开始；否则清掉锁存，等下一个上升沿。同一帧内的多个沿只算一次，不连发。
+
+开关本身从 0 变到 1 不产生许可脉冲。D10 已经为高时打开开关，要等下一个
+真实上升沿。`fsync_stop` 之后不再发新脉冲；正在发送的帧走到帧尾后停住。
+三槽写满后，主机的第四次 `write()` 会堵住，这和外部沿缺失是同一条规则。
+
+主机写完一帧大约 12 到 16 毫秒，方波周期大约 33.3 毫秒。三槽互斥之后，
+目标槽不是 `EMPTY` 时 H2C `tready` 为低，这一拍可能被丢掉，不把半帧当成
+可发送帧。冷启动或某一次写晚了，只丢掉那一拍；下一拍槽里已有完整帧，照常
+发送。把沿留住或补发旧帧会改变已约定的丢拍规则。
+
+### 10.6 串口开关
+
+PS UART0，115200 8N1。VDMA 和加解串器状态只在初始化打印一次。之后主循环
+只做两件事：收命令，以及每 3 秒看一次方波。
+
+方波计数读 `0x80040004`，统计的是开关之前的 D10 上升沿。连续 3 秒计数为 0
+打印 `[error] fsync missing`，故障持续则每 3 秒再打一行。有沿则每 3 秒打印
+`everything is ok`。因此 `fsync_stop` 关上内部开关后，只要管脚上还有方波，
+串口仍报 `everything is ok`。
+
+命令以 CR 或 LF 结束。单独的 CR/LF 忽略，避免 `\r\n` 应答两次。超过 31 个
+字符的一行打印 `unknown command`。
+
+```text
+fsync_start   写 0x80040000 = 1，应答 fsync started
+fsync_stop    写 0x80040000 = 0，应答 fsync stopped
+其他非空行    应答 unknown command
+```
+
+复位后开关默认接通，不输入 `fsync_start` 也可以回灌。
+
+写通道必须允许地址和数据分拍到达。Zynq AXI 交叉开关可以把 `AW` 和 `W`
+拆开握手。从机若要求两路在同一拍都有效，`BVALID` 不会出现，
+`Xil_Out32(0x80040000)` 不返回，应答和 3 秒心跳一起停住。`fsync_ctrl`
+现按 AXI 规则分别锁存地址和数据，两路都到齐才改 `ctrl_en` 并回 `BVALID`。
+`tb_fsync_ctrl` 已覆盖先地址后数据的 `fsync_stop` 和先数据后地址的
+`fsync_start`。2026-11-18 的 BOOT 已带上这个写通道，板上 `fsync_start` /
+`fsync_stop` 可以应答。读 `0x80040004` 是单通道，心跳本身不写寄存器。
+
+### 10.7 与域控 gPTP 对齐
+
+2026-11-25 已在板上按上升沿联合发布，不再使用 ILA 单次测相，也不把雷达
+推到 100 ms 整点。域控 gPTP 是主钟。本机 `ptp4l` 在 `enp3s0f0` 上做从钟，
+只锁 `/dev/ptp1`，不改 Linux 系统时间。主机每秒至少写一次 `/dev/ptp1`。
+两笔 BAR 写把卡上的本地计数换成 gPTP。C2H 每个上升沿回一条 16 字节记录，
+用序号识别，周期取 `(t_b-t_a)/(seq_b-seq_a)`。
+
+视频和雷达共用算出的 `edge0`。三路各有一帧完整写入 DDR，且下一个沿还剩
+至少 5 ms 时，才把 PCIe 许可位置 1。许可位与 PS 开关相与。D10 已经为高时
+打开许可，不发明一个沿。进行中的帧走到帧尾。雷达只做一次对齐：前雷达槽
+31，发送时刻是 `edge0` 加上该包相对前雷达帧的有符号差，再加上相机延迟、
+雷达延迟和 trim。已发出的包和已经在 DDR 里的帧不再搬动。
+
+相位文件合同里的写卡提前量仍是 20 ms。实播的视频写入改到上一沿之后 2 ms
+开始，给三路 H2C 留出写完时间，避免写进正在扫描的槽。`physical_sync` 和
+`hardware_fsync` 仍是 `NOT_RUN`。
+
+2026-11-25 22:08、22:09、22:11、22:13 四轮都是 `ptp_schedule: true`，日志为
+`permit 0`、`edge0`、`permit 1`，`stop_reason=completed`，`ok: true`。
+22:06 那轮许可已经打开，随后一路雷达迟到 100019 µs，超过 100 ms 门限停掉。
 
 ## 11. EBD与帧计数
 
@@ -645,6 +728,13 @@ VIDEO_CSI_DATATYPE 0x1E
 VIDEO_SLOTS       3
 ```
 
+必须带 `-DVIDEO_FORMAT_UYVY` 编译。未定义时 `video_format.h` 使用 RAW12
+行宽：HSIZE/STRIDE 为 5760，帧长 12,441,600。光栅每行仍消耗 7680 字节，
+5760×2160 只够 1620 行图像。加上顶部 2 行 EBD 后，发送停在 `line_count=1623`
+的第一个像素，`pix_ready=1` 且 `pix_valid=0`。此时 `frame_ok` 仍为 1，
+D10 脉冲仍在，但槽不会释放。主机每路写完 3 帧后 `write()` 阻塞，看起来像
+短写。UYVY 的 ELF 必须是 `mov w0, #0x1e00`（7680），VSIZE 仍为 2160。
+
 ### 12.3 MAX96717 datatype映射
 
 `vitis/iic_test/src/maxchip.c`使用`VIDEO_CSI_DATATYPE`配置映射寄存器。
@@ -667,7 +757,11 @@ PASS tb_lane_uyvy
 PASS tb_mipi_gen_uyvy
 PASS tb_mipi_gen_uyvy_reserved_rom
 PASS tb_mipi_line_gap_diag
+PASS tb_fsync_ctrl
 ```
+
+`tb_fsync_ctrl` 同时检查复位默认接通、分拍写、开关前后的沿计数，以及
+高电平期间打开开关不会造出上升沿。
 
 ### 13.2 EBD BRAM门禁
 
@@ -698,15 +792,37 @@ PL         design_uyvy_wrapper.bit
 A53        iic_test_uyvy.elf
 ```
 
-对应BIF示例：
+当前串口开关这一版的 BIF：
 
 ```text
-vitis/iic_test_system/_ide/bootimage/iic_test_system_uyvy_ila_verified.bif
+vitis/iic_test_system/_ide/bootimage/iic_test_system_uyvy_fsync_uart.bif
 ```
 
+它指向 FSBL、`project_1.runs/impl_uyvy/design_uyvy_wrapper.bit`，以及带
+`-DVIDEO_FORMAT_UYVY` 的 `vitis/iic_test/uyvy_build/iic_test_uyvy.elf`。
+分拍写修正进比特流之后要重新 `bootgen`，再替换 SD 上的 `BOOT.bin`。只换
+ELF 修不好 `fsync_start` / `fsync_stop` 卡顿。
+
 BIF是可审计的组成配方；bitstream、ELF和BOOT.bin属于本机构建产物，可能
-未纳入Git。仓库当前`BOOT.bin`会随实机修复持续更新。写SD前必须对目标文件
-重新执行`sha256sum`，并记录实际烧写文件，不能只依赖旧文档中的历史哈希。
+未纳入Git。写SD前必须对目标文件重新执行`sha256sum`，并记录实际烧写文件，
+不能只依赖旧文档中的历史哈希。
+
+2026-11-25 槽锁这一版的 BIF 是
+`vitis/iic_test_system/_ide/bootimage/iic_test_system_uyvy_frame_slot.bif`。
+FSBL 与 `iic_test_uyvy.elf` 未换，ELF sha256 为
+`54000a9ff83ef2abd396f5fbb1a5ebc267d7135c98070a1ff5cbc7785fd2d066`。
+比特流是 `project_1.runs/impl_uyvy/design_uyvy_wrapper.bit`，6,572,453
+字节，sha256 为
+`eb78e9632cdd2e3142f705cd47e7c836c4bfaaff37b06bb9e58f5decb19da06c`。
+签核：WNS +0.161 ns，TNS 0，WHS −0.020 ns，THS −0.020 ns，1 个保持时间
+终点。该路径是 150 MHz 的 `edge_counter_reg[47]` 到 100 MHz 的
+`s_axi_rdata_reg[15]`。PCIe 通道和时钟缓冲位置与既有约束一致。
+
+SD 上的 `BOOT.bin` 为 6,747,016 字节，sha256 为
+`1dea9bff9aee2a4f978f0e6ecb5dabc3990cf269291f542aacbd7a7921a947c4`。
+替换前的镜像备份为 `BOOT.bin.20261125_2150_pre_frame_slot`，sha256 为
+`dd9d02dba4d49a906290ce069ae5624ce8372028d0d157b5b6f747667b33a3e9`。
+注入卡于 2026-11-25 21:53 重新枚举。主机没有重启。
 
 ## 14. JTAG与ILA验证
 
@@ -945,6 +1061,29 @@ pcie_uyvy计数
 
 不要仅凭`camera_service`日志判断底层CSI链路。
 
+### 18.7 每路只收下 3 帧然后短写
+
+三路各完成 3 次 16,588,800 字节写入后，H2C 停在 BUSY 且
+`completed_desc_count=0`，引擎 ID 仍可读。先看串口。持续打印
+`everything is ok` 说明 D10 方波在开关之前仍然存在，开关默认也是接通的。
+
+接着核对 A53 是否按 7680 编程 VDMA。5760 行宽会把光栅停在第 1623 行，
+槽不释放，表现就是每路 3 帧后堵住。ILA 上若 D10 脉冲和三路 `frame_ok`
+都为 1，同时 `pix_valid=0`、`pix_ready=1`，原因在 VDMA 行宽，不在开关。
+
+引擎 ID 变成 `0xffffffff` 是另一件事：上电后 DMA 引擎未恢复，先做 PCIe
+恢复，再查行宽。
+
+### 18.8 `fsync_start` 后串口停住
+
+心跳停在某一行 `everything is ok`，没有 `fsync started` 或
+`fsync stopped`。`Xil_Out32` 写 `0x80040000` 时地址和数据被拆成两拍，
+旧从机等不到同一拍的 `AW+W`，`BVALID` 不回来，后面的 `xil_printf` 也不会
+执行。读计数的心跳不触发这个问题，所以卡住前心跳可以一直正常。
+
+修复在 `fsync_ctrl.v` 的写通道，必须换包含该修正的比特流并重新上电。
+软件侧命令字符串不用改。在新 BOOT 启动之前不要发这两条命令。
+
 ### 18.6 网页有旧图但FPS为0
 
 网页保留最后一张JPEG。若`fps_fresh=false`或FPS为0，说明没有新帧，缓存图
@@ -1055,6 +1194,10 @@ preflight_mipi_gen_ebd.tcl
 project_1.srcs/sources_1/new/lane_inject_uyvy.v
 project_1.srcs/sources_1/new/uyvy_gearbox.v
 project_1.srcs/sources_1/new/mipi_gen_uyvy.v
+project_1.srcs/sources_1/new/fsync_ctrl.v
+project_1.srcs/sources_1/new/frame_slot.v
+project_1.srcs/sources_1/new/fsync_permit.v
+project_1.srcs/sim_1/new/tb_fsync_ctrl.v
 project_1.srcs/sources_1/new/997_uyvy_reserved_64.mem
 project_1.srcs/sim_1/new/997_EBD_REFERENCE.md
 ```
@@ -1066,7 +1209,8 @@ vitis/iic_test/src/video_format.h
 vitis/iic_test/src/display_demo.c
 vitis/iic_test/src/maxchip.c
 vitis/iic_test/uyvy_build/iic_test_uyvy.elf
-vitis/iic_test_system/_ide/bootimage/iic_test_system_uyvy_ila_verified.bif
+vitis/iic_test_system/_ide/bootimage/iic_test_system_uyvy_fsync_uart.bif
+vitis/iic_test_system/_ide/bootimage/iic_test_system_uyvy_frame_slot.bif
 ```
 
 ### ThorA独立预览
@@ -1092,6 +1236,13 @@ ThorA: /root/img_transfer_v2/
   → ThorA NvSIPL ICP
 ```
 
-三路可持续约30 fps，EBD帧号连续，独立应用能够消费并发布动态画面。当前
-剩余工作不再是“PCIe到MIPI是否通”，而是生产`camera_service`的H265发布、
-七路流式架构以及硬件级多相机同步。
+三路可持续约30 fps，EBD帧号连续，独立应用能够消费并发布动态画面。
+DDR→MIPI 已由 D10 上升沿放行：空闲且槽为 `FULL` 时这一拍发送；没有完整帧
+就丢掉这一拍，不重复上一帧。串口 `fsync_start` / `fsync_stop` 的分拍写已在
+2026-11-18 的比特流里。2026-11-25 的镜像再加上 C2H 授时、PCIe 许可位和
+三槽读写锁。同一时刻一路画面的上下帧交错，在这次冷启动后的播放里肉眼已
+看不到。
+
+剩余工作是生产 `camera_service` 的 H265 发布，以及七路流式架构。
+`physical_sync`、`hardware_fsync` 和 2026-11-25 这轮的 `thor_nvsipl`
+仍是 `NOT_RUN`。签核还剩一条 −0.020 ns 的保持时间。

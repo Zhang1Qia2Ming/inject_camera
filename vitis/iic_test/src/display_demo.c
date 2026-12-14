@@ -263,6 +263,29 @@ static char fsync_line[FSYNC_LINE_MAX];
 static int fsync_line_len;
 static int fsync_line_overflow;
 
+static XTime fsync_edge_ticks;
+static int fsync_have_edge;
+
+static void fsync_print_stamp(u32 edges)
+{
+	XTime now;
+	u32 enable;
+
+	if (!fsync_have_edge || edges == 0) {
+		xil_printf("d10_stamp absent\r\n");
+		return;
+	}
+	enable = Xil_In32(FSYNC_CTRL_BASE + 0x00u) & 1u;
+	XTime_GetTime(&now);
+	xil_printf(
+		"d10_stamp edge_ticks=%lu now_ticks=%lu counts_per_sec=%lu enable=%u edges=%u\r\n",
+		(unsigned long)fsync_edge_ticks,
+		(unsigned long)now,
+		(unsigned long)COUNTS_PER_SECOND,
+		enable,
+		edges);
+}
+
 static void fsync_handle_line(void)
 {
 	fsync_line[fsync_line_len] = '\0';
@@ -276,6 +299,8 @@ static void fsync_handle_line(void)
 	} else if (strcmp(fsync_line, "fsync_stop") == 0) {
 		Xil_Out32(FSYNC_CTRL_BASE + 0x00u, 0u);
 		xil_printf("fsync stopped\r\n");
+	} else if (strcmp(fsync_line, "phase") == 0) {
+		fsync_print_stamp(fsync_have_edge ? 1u : 0u);
 	} else {
 		xil_printf("unknown command\r\n");
 	}
@@ -300,23 +325,115 @@ static void fsync_poll_uart(void)
 	}
 }
 
+#define D10_PCIE_TIME_BASE 0x80050000u
+
+/* Stays 0 until d10_pcie_time is in the bitstream. An AXI read of an
+ * unmapped address hangs this bus. */
+static const int d10_pcie_time_enable = 1;
+
+static u64 d10_edge_gptp(u64 c0, u64 t0, u64 c1, u64 t1, u64 c_edge)
+{
+	u64 dc;
+	u64 dt;
+	s64 ticks;
+
+	if (c1 <= c0 || t1 <= t0)
+		return 0;
+	dc = c1 - c0;
+	dt = t1 - t0;
+	ticks = (s64)c_edge - (s64)c1;
+	if (ticks < 0)
+		return t1 - (u64)(-ticks) * dt / dc;
+	return t1 + (u64)ticks * dt / dc;
+}
+
+static u64 d10_pcie_load64(u32 offset)
+{
+	u32 low = Xil_In32(D10_PCIE_TIME_BASE + offset);
+	u32 high = Xil_In32(D10_PCIE_TIME_BASE + offset + 4u);
+
+	return ((u64)high << 32) | low;
+}
+
+static void d10_pcie_publish(void)
+{
+	u32 writes = Xil_In32(D10_PCIE_TIME_BASE + 0x2cu);
+	u64 prev_c;
+	u64 prev_t;
+	u64 last_c;
+	u64 last_t;
+	u64 edge_c;
+	u32 sequence;
+	u64 gptp;
+
+	if (writes < 2u)
+		return;
+	prev_c = d10_pcie_load64(0x10u);
+	prev_t = d10_pcie_load64(0x18u);
+	last_c = d10_pcie_load64(0x00u);
+	last_t = d10_pcie_load64(0x08u);
+	edge_c = d10_pcie_load64(0x20u);
+	sequence = Xil_In32(D10_PCIE_TIME_BASE + 0x28u);
+	gptp = d10_edge_gptp(prev_c, prev_t, last_c, last_t, edge_c);
+	if (gptp == 0)
+		return;
+	Xil_Out32(D10_PCIE_TIME_BASE + 0x40u, 1u);
+	Xil_Out32(D10_PCIE_TIME_BASE + 0x44u, sequence);
+	Xil_Out32(D10_PCIE_TIME_BASE + 0x48u, (u32)gptp);
+	Xil_Out32(D10_PCIE_TIME_BASE + 0x4cu, (u32)(gptp >> 32));
+}
+
+static void d10_pcie_print_latch(void)
+{
+	if (!d10_pcie_time_enable)
+		return;
+	xil_printf(
+		"pcie_latch writes=%u accept=%u seq=%u last_c=%x %x last_t=%x %x prev_c=%x %x prev_t=%x %x edge_c=%x %x\r\n",
+		Xil_In32(D10_PCIE_TIME_BASE + 0x2cu),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x30u),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x28u),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x04u),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x00u),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x0cu),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x08u),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x14u),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x10u),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x1cu),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x18u),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x24u),
+		Xil_In32(D10_PCIE_TIME_BASE + 0x20u));
+}
+
 static void fsync_service(void)
 {
 	XTime next;
 	XTime now;
+	u32 edges_window = 0;
 
 	XTime_GetTime(&next);
 	next += 3ULL * COUNTS_PER_SECOND;
 	for (;;) {
+		u32 edges;
+
 		fsync_poll_uart();
+		if (d10_pcie_time_enable)
+			d10_pcie_publish();
+		edges = Xil_In32(FSYNC_CTRL_BASE + 0x04u);
+		if (edges != 0) {
+			XTime_GetTime(&fsync_edge_ticks);
+			fsync_have_edge = 1;
+			edges_window += edges;
+		}
 		XTime_GetTime(&now);
 		if (now >= next) {
-			u32 edges = Xil_In32(FSYNC_CTRL_BASE + 0x04u);
-
-			if (edges == 0)
+			if (edges_window != 0)
+				fsync_print_stamp(edges_window);
+			if (edges_window == 0)
 				xil_printf("[error] fsync missing\r\n");
 			else
 				xil_printf("everything is ok\r\n");
+			d10_pcie_print_latch();
+			edges_window = 0;
 			next += 3ULL * COUNTS_PER_SECOND;
 			if (now >= next)
 				next = now + 3ULL * COUNTS_PER_SECOND;
@@ -332,7 +449,7 @@ int main(void)
 
 	Xil_DCacheDisable();
 	Xil_ICacheDisable();
-	xil_printf("build Oct 27 2026 - s2mm restart\r\n");
+	xil_printf("build Nov 19 2026 - d10 stamp\r\n");
 
 	i2c_init(&ps_i2c0, XPAR_XIICPS_0_DEVICE_ID,100000);
 	

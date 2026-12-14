@@ -40,7 +40,7 @@ if { [string first $scripts_vivado_version $current_vivado_version] == -1 } {
 
 # The design that will be created by this Tcl script contains the following 
 # module references:
-# cout, fsync_ctrl, fsync_irq, lane_inject_uyvy, lane_inject_uyvy, lane_inject_uyvy, mipi_gen_uyvy, pcie_diag
+# cout, d10_pcie_time, fsync_arm, fsync_ctrl, fsync_irq, lane_inject_uyvy, lane_inject_uyvy, lane_inject_uyvy, mipi_gen_uyvy, pcie_diag
 
 # Please add the sources of those modules before sourcing this Tcl script.
 
@@ -190,7 +190,7 @@ proc create_root_design { parentCell } {
   # Create instance: axi_interconnect_0, and set properties
   set axi_interconnect_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:axi_interconnect:2.1 axi_interconnect_0 ]
   set_property -dict [ list \
-   CONFIG.NUM_MI {9} \
+   CONFIG.NUM_MI {10} \
  ] $axi_interconnect_0
 
   # Create instance: axi_traffic_gen_0, and set properties
@@ -228,9 +228,7 @@ proc create_root_design { parentCell } {
   set_property -dict [ list \
    CONFIG.c_flush_on_fsync {0} \
    CONFIG.c_include_mm2s {1} \
-   CONFIG.c_include_mm2s_dre {0} \
    CONFIG.c_include_s2mm {1} \
-   CONFIG.c_include_s2mm_dre {0} \
    CONFIG.c_include_s2mm_sf {0} \
    CONFIG.c_m_axi_mm2s_data_width {128} \
    CONFIG.c_m_axi_s2mm_data_width {128} \
@@ -250,9 +248,7 @@ proc create_root_design { parentCell } {
   set_property -dict [ list \
    CONFIG.c_flush_on_fsync {0} \
    CONFIG.c_include_mm2s {1} \
-   CONFIG.c_include_mm2s_dre {0} \
    CONFIG.c_include_s2mm {1} \
-   CONFIG.c_include_s2mm_dre {0} \
    CONFIG.c_include_s2mm_sf {0} \
    CONFIG.c_m_axi_mm2s_data_width {128} \
    CONFIG.c_m_axi_s2mm_data_width {128} \
@@ -272,9 +268,7 @@ proc create_root_design { parentCell } {
   set_property -dict [ list \
    CONFIG.c_flush_on_fsync {0} \
    CONFIG.c_include_mm2s {1} \
-   CONFIG.c_include_mm2s_dre {0} \
    CONFIG.c_include_s2mm {1} \
-   CONFIG.c_include_s2mm_dre {0} \
    CONFIG.c_include_s2mm_sf {0} \
    CONFIG.c_m_axi_mm2s_data_width {128} \
    CONFIG.c_m_axi_s2mm_data_width {128} \
@@ -387,6 +381,28 @@ proc create_root_design { parentCell } {
      return 1
    }
   
+  # Create instance: d10_pcie_time_0, and set properties
+  set block_name d10_pcie_time
+  set block_cell_name d10_pcie_time_0
+  if { [catch {set d10_pcie_time_0 [create_bd_cell -type module -reference $block_name $block_cell_name] } errmsg] } {
+     catch {common::send_gid_msg -ssname BD::TCL -id 2095 -severity "ERROR" "Unable to add referenced block <$block_name>. Please add the files for ${block_name}'s definition into the project."}
+     return 1
+   } elseif { $d10_pcie_time_0 eq "" } {
+     catch {common::send_gid_msg -ssname BD::TCL -id 2096 -severity "ERROR" "Unable to referenced block <$block_name>. Please add the files for ${block_name}'s definition into the project."}
+     return 1
+   }
+  
+  # Create instance: fsync_arm_0, and set properties
+  set block_name fsync_arm
+  set block_cell_name fsync_arm_0
+  if { [catch {set fsync_arm_0 [create_bd_cell -type module -reference $block_name $block_cell_name] } errmsg] } {
+     catch {common::send_gid_msg -ssname BD::TCL -id 2095 -severity "ERROR" "Unable to add referenced block <$block_name>. Please add the files for ${block_name}'s definition into the project."}
+     return 1
+   } elseif { $fsync_arm_0 eq "" } {
+     catch {common::send_gid_msg -ssname BD::TCL -id 2096 -severity "ERROR" "Unable to referenced block <$block_name>. Please add the files for ${block_name}'s definition into the project."}
+     return 1
+   }
+  
   # Create instance: fsync_ctrl_0, and set properties
   set block_name fsync_ctrl
   set block_cell_name fsync_ctrl_0
@@ -461,9 +477,7 @@ proc create_root_design { parentCell } {
   # Create instance: mipi_csi2_rx_subsyst_0, and set properties
   set mipi_csi2_rx_subsyst_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:mipi_csi2_rx_subsystem:5.1 mipi_csi2_rx_subsyst_0 ]
   set_property -dict [ list \
-   CONFIG.AXIS_TDEST_WIDTH {4} \
    CONFIG.CLK_LANE_IO_LOC {B5} \
-   CONFIG.CLK_LANE_IO_LOC_NAME {IO_L19P_T3L_N0_DBC_AD9P_66} \
    CONFIG.CMN_NUM_LANES {4} \
    CONFIG.CMN_NUM_PIXELS {4} \
    CONFIG.CMN_PXL_FORMAT {RAW12} \
@@ -478,13 +492,9 @@ proc create_root_design { parentCell } {
    CONFIG.C_HS_SETTLE_NS {141} \
    CONFIG.C_STRETCH_LINE_RATE {1500} \
    CONFIG.DATA_LANE0_IO_LOC {C9} \
-   CONFIG.DATA_LANE0_IO_LOC_NAME {IO_L24P_T3U_N10_66} \
    CONFIG.DATA_LANE1_IO_LOC {A9} \
-   CONFIG.DATA_LANE1_IO_LOC_NAME {IO_L23P_T3U_N8_66} \
    CONFIG.DATA_LANE2_IO_LOC {A7} \
-   CONFIG.DATA_LANE2_IO_LOC_NAME {IO_L21P_T3L_N4_AD8P_66} \
    CONFIG.DATA_LANE3_IO_LOC {C6} \
-   CONFIG.DATA_LANE3_IO_LOC_NAME {IO_L20P_T3L_N2_AD1P_66} \
    CONFIG.DPY_LINE_RATE {1440} \
    CONFIG.HP_IO_BANK_SELECTION {66} \
    CONFIG.SupportLevel {1} \
@@ -495,7 +505,6 @@ proc create_root_design { parentCell } {
   set mipi_csi2_tx_subsyst_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:mipi_csi2_tx_subsystem:2.2 mipi_csi2_tx_subsyst_0 ]
   set_property -dict [ list \
    CONFIG.CLK_LANE_IO_LOC {L1} \
-   CONFIG.CLK_LANE_IO_LOC_NAME {IO_L7P_T1L_N0_QBC_AD13P_65} \
    CONFIG.C_CLK_LANE_IO_POSITION {13} \
    CONFIG.C_CSI_AXIS_TDATA_WIDTH {96} \
    CONFIG.C_CSI_CRC_ENABLE {true} \
@@ -513,13 +522,9 @@ proc create_root_design { parentCell } {
    CONFIG.C_HS_LINE_RATE {1200} \
    CONFIG.C_STRETCH_LINE_RATE {1500} \
    CONFIG.DATA_LANE0_IO_LOC {H4} \
-   CONFIG.DATA_LANE0_IO_LOC_NAME {IO_L10P_T1U_N6_QBC_AD4P_65} \
    CONFIG.DATA_LANE1_IO_LOC {J1} \
-   CONFIG.DATA_LANE1_IO_LOC_NAME {IO_L8P_T1L_N2_AD5P_65} \
    CONFIG.DATA_LANE2_IO_LOC {K2} \
-   CONFIG.DATA_LANE2_IO_LOC_NAME {IO_L9P_T1L_N4_AD12P_65} \
    CONFIG.DATA_LANE3_IO_LOC {K4} \
-   CONFIG.DATA_LANE3_IO_LOC_NAME {IO_L11P_T1U_N8_GC_65} \
    CONFIG.HP_IO_BANK_SELECTION {65} \
    CONFIG.SupportLevel {1} \
  ] $mipi_csi2_tx_subsyst_0
@@ -537,7 +542,6 @@ proc create_root_design { parentCell } {
   set mipi_csi2_tx_subsyst_1 [ create_bd_cell -type ip -vlnv xilinx.com:ip:mipi_csi2_tx_subsystem:2.2 mipi_csi2_tx_subsyst_1 ]
   set_property -dict [ list \
    CONFIG.CLK_LANE_IO_LOC {J5} \
-   CONFIG.CLK_LANE_IO_LOC_NAME {IO_L19P_T3L_N0_DBC_AD9P_65} \
    CONFIG.C_CLK_LANE_IO_POSITION {39} \
    CONFIG.C_CSI_AXIS_TDATA_WIDTH {96} \
    CONFIG.C_CSI_CRC_ENABLE {true} \
@@ -555,13 +559,9 @@ proc create_root_design { parentCell } {
    CONFIG.C_HS_LINE_RATE {1200} \
    CONFIG.C_STRETCH_LINE_RATE {1500} \
    CONFIG.DATA_LANE0_IO_LOC {K9} \
-   CONFIG.DATA_LANE0_IO_LOC_NAME {IO_L23P_T3U_N8_I2C_SCLK_65} \
    CONFIG.DATA_LANE1_IO_LOC {J6} \
-   CONFIG.DATA_LANE1_IO_LOC_NAME {IO_L20P_T3L_N2_AD1P_65} \
    CONFIG.DATA_LANE2_IO_LOC {J7} \
-   CONFIG.DATA_LANE2_IO_LOC_NAME {IO_L21P_T3L_N4_AD8P_65} \
    CONFIG.DATA_LANE3_IO_LOC {K8} \
-   CONFIG.DATA_LANE3_IO_LOC_NAME {IO_L22P_T3U_N6_DBC_AD0P_65} \
    CONFIG.HP_IO_BANK_SELECTION {65} \
    CONFIG.SupportLevel {0} \
  ] $mipi_csi2_tx_subsyst_1
@@ -579,7 +579,6 @@ proc create_root_design { parentCell } {
   set mipi_csi2_tx_subsyst_2 [ create_bd_cell -type ip -vlnv xilinx.com:ip:mipi_csi2_tx_subsystem:2.2 mipi_csi2_tx_subsyst_2 ]
   set_property -dict [ list \
    CONFIG.CLK_LANE_IO_LOC {AD7} \
-   CONFIG.CLK_LANE_IO_LOC_NAME {IO_L4P_T0U_N6_DBC_AD7P_64} \
    CONFIG.C_CLK_LANE_IO_POSITION {6} \
    CONFIG.C_CSI_AXIS_TDATA_WIDTH {96} \
    CONFIG.C_CSI_CRC_ENABLE {true} \
@@ -597,13 +596,9 @@ proc create_root_design { parentCell } {
    CONFIG.C_HS_LINE_RATE {1200} \
    CONFIG.C_STRETCH_LINE_RATE {1500} \
    CONFIG.DATA_LANE0_IO_LOC {AB8} \
-   CONFIG.DATA_LANE0_IO_LOC_NAME {IO_L3P_T0L_N4_AD15P_64} \
    CONFIG.DATA_LANE1_IO_LOC {AE9} \
-   CONFIG.DATA_LANE1_IO_LOC_NAME {IO_L2P_T0L_N2_64} \
    CONFIG.DATA_LANE2_IO_LOC {AC9} \
-   CONFIG.DATA_LANE2_IO_LOC_NAME {IO_L1P_T0L_N0_DBC_64} \
    CONFIG.DATA_LANE3_IO_LOC {AB6} \
-   CONFIG.DATA_LANE3_IO_LOC_NAME {IO_L6P_T0U_N10_AD6P_64} \
    CONFIG.HP_IO_BANK_SELECTION {64} \
    CONFIG.SupportLevel {1} \
  ] $mipi_csi2_tx_subsyst_2
@@ -699,6 +694,9 @@ proc create_root_design { parentCell } {
   set xdma_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:xdma:4.1 xdma_0 ]
   set_property -dict [ list \
    CONFIG.axi_data_width {128_bit} \
+   CONFIG.axilite_master_en {true} \
+   CONFIG.axilite_master_scale {Kilobytes} \
+   CONFIG.axilite_master_size {64} \
    CONFIG.axisten_freq {250} \
    CONFIG.enable_gen4 {true} \
    CONFIG.pcie_blk_locn {X0Y0} \
@@ -766,113 +764,94 @@ proc create_root_design { parentCell } {
    CONFIG.PSU_DDR_RAM_HIGHADDR_OFFSET {0x800000000} \
    CONFIG.PSU_DDR_RAM_LOWADDR_OFFSET {0x80000000} \
    CONFIG.PSU_DYNAMIC_DDR_CONFIG_EN {0} \
-   CONFIG.PSU_IMPORT_BOARD_PRESET {} \
    CONFIG.PSU_MIO_0_DIRECTION {out} \
    CONFIG.PSU_MIO_0_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_0_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_0_POLARITY {Default} \
    CONFIG.PSU_MIO_0_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_0_SLEW {fast} \
    CONFIG.PSU_MIO_10_DIRECTION {inout} \
    CONFIG.PSU_MIO_10_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_10_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_10_POLARITY {Default} \
    CONFIG.PSU_MIO_10_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_10_SLEW {fast} \
    CONFIG.PSU_MIO_11_DIRECTION {inout} \
    CONFIG.PSU_MIO_11_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_11_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_11_POLARITY {Default} \
    CONFIG.PSU_MIO_11_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_11_SLEW {fast} \
    CONFIG.PSU_MIO_12_DIRECTION {out} \
    CONFIG.PSU_MIO_12_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_12_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_12_POLARITY {Default} \
    CONFIG.PSU_MIO_12_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_12_SLEW {fast} \
    CONFIG.PSU_MIO_13_DIRECTION {inout} \
    CONFIG.PSU_MIO_13_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_13_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_13_POLARITY {Default} \
    CONFIG.PSU_MIO_13_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_13_SLEW {fast} \
    CONFIG.PSU_MIO_14_DIRECTION {inout} \
    CONFIG.PSU_MIO_14_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_14_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_14_POLARITY {Default} \
    CONFIG.PSU_MIO_14_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_14_SLEW {fast} \
    CONFIG.PSU_MIO_15_DIRECTION {inout} \
    CONFIG.PSU_MIO_15_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_15_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_15_POLARITY {Default} \
    CONFIG.PSU_MIO_15_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_15_SLEW {fast} \
    CONFIG.PSU_MIO_16_DIRECTION {inout} \
    CONFIG.PSU_MIO_16_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_16_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_16_POLARITY {Default} \
    CONFIG.PSU_MIO_16_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_16_SLEW {fast} \
    CONFIG.PSU_MIO_17_DIRECTION {inout} \
    CONFIG.PSU_MIO_17_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_17_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_17_POLARITY {Default} \
    CONFIG.PSU_MIO_17_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_17_SLEW {fast} \
    CONFIG.PSU_MIO_18_DIRECTION {inout} \
    CONFIG.PSU_MIO_18_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_18_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_18_POLARITY {Default} \
    CONFIG.PSU_MIO_18_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_18_SLEW {fast} \
    CONFIG.PSU_MIO_19_DIRECTION {inout} \
    CONFIG.PSU_MIO_19_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_19_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_19_POLARITY {Default} \
    CONFIG.PSU_MIO_19_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_19_SLEW {fast} \
    CONFIG.PSU_MIO_1_DIRECTION {inout} \
    CONFIG.PSU_MIO_1_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_1_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_1_POLARITY {Default} \
    CONFIG.PSU_MIO_1_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_1_SLEW {fast} \
    CONFIG.PSU_MIO_20_DIRECTION {inout} \
    CONFIG.PSU_MIO_20_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_20_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_20_POLARITY {Default} \
    CONFIG.PSU_MIO_20_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_20_SLEW {fast} \
    CONFIG.PSU_MIO_21_DIRECTION {inout} \
    CONFIG.PSU_MIO_21_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_21_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_21_POLARITY {Default} \
    CONFIG.PSU_MIO_21_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_21_SLEW {fast} \
    CONFIG.PSU_MIO_22_DIRECTION {out} \
    CONFIG.PSU_MIO_22_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_22_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_22_POLARITY {Default} \
    CONFIG.PSU_MIO_22_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_22_SLEW {fast} \
    CONFIG.PSU_MIO_23_DIRECTION {out} \
    CONFIG.PSU_MIO_23_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_23_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_23_POLARITY {Default} \
    CONFIG.PSU_MIO_23_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_23_SLEW {fast} \
    CONFIG.PSU_MIO_24_DIRECTION {inout} \
    CONFIG.PSU_MIO_24_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_24_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_24_POLARITY {Default} \
    CONFIG.PSU_MIO_24_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_24_SLEW {fast} \
    CONFIG.PSU_MIO_25_DIRECTION {inout} \
    CONFIG.PSU_MIO_25_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_25_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_25_POLARITY {Default} \
    CONFIG.PSU_MIO_25_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_25_SLEW {fast} \
    CONFIG.PSU_MIO_26_DIRECTION {inout} \
@@ -902,7 +881,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU_MIO_2_DIRECTION {inout} \
    CONFIG.PSU_MIO_2_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_2_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_2_POLARITY {Default} \
    CONFIG.PSU_MIO_2_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_2_SLEW {fast} \
    CONFIG.PSU_MIO_30_DIRECTION {inout} \
@@ -968,7 +946,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU_MIO_3_DIRECTION {inout} \
    CONFIG.PSU_MIO_3_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_3_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_3_POLARITY {Default} \
    CONFIG.PSU_MIO_3_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_3_SLEW {fast} \
    CONFIG.PSU_MIO_40_DIRECTION {inout} \
@@ -1034,7 +1011,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU_MIO_4_DIRECTION {inout} \
    CONFIG.PSU_MIO_4_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_4_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_4_POLARITY {Default} \
    CONFIG.PSU_MIO_4_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_4_SLEW {fast} \
    CONFIG.PSU_MIO_50_DIRECTION {inout} \
@@ -1052,192 +1028,160 @@ proc create_root_design { parentCell } {
    CONFIG.PSU_MIO_52_DIRECTION {in} \
    CONFIG.PSU_MIO_52_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_52_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_52_POLARITY {Default} \
    CONFIG.PSU_MIO_52_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_52_SLEW {fast} \
    CONFIG.PSU_MIO_53_DIRECTION {in} \
    CONFIG.PSU_MIO_53_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_53_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_53_POLARITY {Default} \
    CONFIG.PSU_MIO_53_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_53_SLEW {fast} \
    CONFIG.PSU_MIO_54_DIRECTION {inout} \
    CONFIG.PSU_MIO_54_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_54_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_54_POLARITY {Default} \
    CONFIG.PSU_MIO_54_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_54_SLEW {fast} \
    CONFIG.PSU_MIO_55_DIRECTION {in} \
    CONFIG.PSU_MIO_55_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_55_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_55_POLARITY {Default} \
    CONFIG.PSU_MIO_55_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_55_SLEW {fast} \
    CONFIG.PSU_MIO_56_DIRECTION {inout} \
    CONFIG.PSU_MIO_56_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_56_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_56_POLARITY {Default} \
    CONFIG.PSU_MIO_56_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_56_SLEW {fast} \
    CONFIG.PSU_MIO_57_DIRECTION {inout} \
    CONFIG.PSU_MIO_57_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_57_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_57_POLARITY {Default} \
    CONFIG.PSU_MIO_57_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_57_SLEW {fast} \
    CONFIG.PSU_MIO_58_DIRECTION {out} \
    CONFIG.PSU_MIO_58_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_58_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_58_POLARITY {Default} \
    CONFIG.PSU_MIO_58_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_58_SLEW {fast} \
    CONFIG.PSU_MIO_59_DIRECTION {inout} \
    CONFIG.PSU_MIO_59_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_59_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_59_POLARITY {Default} \
    CONFIG.PSU_MIO_59_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_59_SLEW {fast} \
    CONFIG.PSU_MIO_5_DIRECTION {out} \
    CONFIG.PSU_MIO_5_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_5_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_5_POLARITY {Default} \
    CONFIG.PSU_MIO_5_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_5_SLEW {fast} \
    CONFIG.PSU_MIO_60_DIRECTION {inout} \
    CONFIG.PSU_MIO_60_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_60_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_60_POLARITY {Default} \
    CONFIG.PSU_MIO_60_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_60_SLEW {fast} \
    CONFIG.PSU_MIO_61_DIRECTION {inout} \
    CONFIG.PSU_MIO_61_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_61_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_61_POLARITY {Default} \
    CONFIG.PSU_MIO_61_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_61_SLEW {fast} \
    CONFIG.PSU_MIO_62_DIRECTION {inout} \
    CONFIG.PSU_MIO_62_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_62_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_62_POLARITY {Default} \
    CONFIG.PSU_MIO_62_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_62_SLEW {fast} \
    CONFIG.PSU_MIO_63_DIRECTION {inout} \
    CONFIG.PSU_MIO_63_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_63_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_63_POLARITY {Default} \
    CONFIG.PSU_MIO_63_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_63_SLEW {fast} \
    CONFIG.PSU_MIO_64_DIRECTION {out} \
    CONFIG.PSU_MIO_64_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_64_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_64_POLARITY {Default} \
    CONFIG.PSU_MIO_64_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_64_SLEW {fast} \
    CONFIG.PSU_MIO_65_DIRECTION {out} \
    CONFIG.PSU_MIO_65_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_65_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_65_POLARITY {Default} \
    CONFIG.PSU_MIO_65_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_65_SLEW {fast} \
    CONFIG.PSU_MIO_66_DIRECTION {out} \
    CONFIG.PSU_MIO_66_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_66_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_66_POLARITY {Default} \
    CONFIG.PSU_MIO_66_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_66_SLEW {fast} \
    CONFIG.PSU_MIO_67_DIRECTION {out} \
    CONFIG.PSU_MIO_67_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_67_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_67_POLARITY {Default} \
    CONFIG.PSU_MIO_67_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_67_SLEW {fast} \
    CONFIG.PSU_MIO_68_DIRECTION {out} \
    CONFIG.PSU_MIO_68_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_68_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_68_POLARITY {Default} \
    CONFIG.PSU_MIO_68_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_68_SLEW {fast} \
    CONFIG.PSU_MIO_69_DIRECTION {out} \
    CONFIG.PSU_MIO_69_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_69_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_69_POLARITY {Default} \
    CONFIG.PSU_MIO_69_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_69_SLEW {fast} \
    CONFIG.PSU_MIO_6_DIRECTION {out} \
    CONFIG.PSU_MIO_6_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_6_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_6_POLARITY {Default} \
    CONFIG.PSU_MIO_6_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_6_SLEW {fast} \
    CONFIG.PSU_MIO_70_DIRECTION {in} \
    CONFIG.PSU_MIO_70_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_70_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_70_POLARITY {Default} \
    CONFIG.PSU_MIO_70_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_70_SLEW {fast} \
    CONFIG.PSU_MIO_71_DIRECTION {in} \
    CONFIG.PSU_MIO_71_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_71_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_71_POLARITY {Default} \
    CONFIG.PSU_MIO_71_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_71_SLEW {fast} \
    CONFIG.PSU_MIO_72_DIRECTION {in} \
    CONFIG.PSU_MIO_72_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_72_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_72_POLARITY {Default} \
    CONFIG.PSU_MIO_72_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_72_SLEW {fast} \
    CONFIG.PSU_MIO_73_DIRECTION {in} \
    CONFIG.PSU_MIO_73_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_73_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_73_POLARITY {Default} \
    CONFIG.PSU_MIO_73_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_73_SLEW {fast} \
    CONFIG.PSU_MIO_74_DIRECTION {in} \
    CONFIG.PSU_MIO_74_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_74_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_74_POLARITY {Default} \
    CONFIG.PSU_MIO_74_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_74_SLEW {fast} \
    CONFIG.PSU_MIO_75_DIRECTION {in} \
    CONFIG.PSU_MIO_75_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_75_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_75_POLARITY {Default} \
    CONFIG.PSU_MIO_75_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_75_SLEW {fast} \
    CONFIG.PSU_MIO_76_DIRECTION {out} \
    CONFIG.PSU_MIO_76_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_76_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_76_POLARITY {Default} \
    CONFIG.PSU_MIO_76_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_76_SLEW {fast} \
    CONFIG.PSU_MIO_77_DIRECTION {inout} \
    CONFIG.PSU_MIO_77_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_77_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_77_POLARITY {Default} \
    CONFIG.PSU_MIO_77_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_77_SLEW {fast} \
    CONFIG.PSU_MIO_7_DIRECTION {out} \
    CONFIG.PSU_MIO_7_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_7_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_7_POLARITY {Default} \
    CONFIG.PSU_MIO_7_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_7_SLEW {fast} \
    CONFIG.PSU_MIO_8_DIRECTION {inout} \
    CONFIG.PSU_MIO_8_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_8_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_8_POLARITY {Default} \
    CONFIG.PSU_MIO_8_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_8_SLEW {fast} \
    CONFIG.PSU_MIO_9_DIRECTION {inout} \
    CONFIG.PSU_MIO_9_DRIVE_STRENGTH {12} \
    CONFIG.PSU_MIO_9_INPUT_TYPE {cmos} \
-   CONFIG.PSU_MIO_9_POLARITY {Default} \
    CONFIG.PSU_MIO_9_PULLUPDOWN {pullup} \
    CONFIG.PSU_MIO_9_SLEW {fast} \
    CONFIG.PSU_MIO_TREE_PERIPHERALS {##########################GPIO1 MIO#GPIO1 MIO#GPIO1 MIO#GPIO1 MIO#GPIO1 MIO#USB0 Reset#GPIO1 MIO#GPIO1 MIO#GPIO1 MIO#GPIO1 MIO#GPIO1 MIO#GPIO1 MIO#UART 0#UART 0#GPIO1 MIO#GPIO1 MIO#I2C 0#I2C 0#GPIO1 MIO#GPIO1 MIO#SD 1#SD 1#SD 1#SD 1#SD 1#SD 1##########################} \
    CONFIG.PSU_MIO_TREE_SIGNALS {##########################gpio1[26]#gpio1[27]#gpio1[28]#gpio1[29]#gpio1[30]#reset#gpio1[32]#gpio1[33]#gpio1[34]#gpio1[35]#gpio1[36]#gpio1[37]#rxd#txd#gpio1[40]#gpio1[41]#scl_out#sda_out#gpio1[44]#gpio1[45]#sdio1_data_out[0]#sdio1_data_out[1]#sdio1_data_out[2]#sdio1_data_out[3]#sdio1_cmd_out#sdio1_clk_out##########################} \
-   CONFIG.PSU_PERIPHERAL_BOARD_PRESET {} \
    CONFIG.PSU_SD0_INTERNAL_BUS_WIDTH {8} \
    CONFIG.PSU_SD1_INTERNAL_BUS_WIDTH {4} \
    CONFIG.PSU_SMC_CYCLE_T0 {NA} \
@@ -1261,10 +1205,8 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__CAN0_LOOP_CAN1__ENABLE {0} \
    CONFIG.PSU__CAN0__GRP_CLK__ENABLE {0} \
    CONFIG.PSU__CAN0__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__CAN0__PERIPHERAL__IO {<Select>} \
    CONFIG.PSU__CAN1__GRP_CLK__ENABLE {0} \
    CONFIG.PSU__CAN1__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__CAN1__PERIPHERAL__IO {<Select>} \
    CONFIG.PSU__CRF_APB__ACPU_CTRL__ACT_FREQMHZ {1066.656006} \
    CONFIG.PSU__CRF_APB__ACPU_CTRL__DIVISOR0 {1} \
    CONFIG.PSU__CRF_APB__ACPU_CTRL__FREQMHZ {1200} \
@@ -1701,14 +1643,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__DDR_QOS_FIX_HP2_WRQOS {} \
    CONFIG.PSU__DDR_QOS_FIX_HP3_RDQOS {} \
    CONFIG.PSU__DDR_QOS_FIX_HP3_WRQOS {} \
-   CONFIG.PSU__DDR_QOS_HP0_RDQOS {} \
-   CONFIG.PSU__DDR_QOS_HP0_WRQOS {} \
-   CONFIG.PSU__DDR_QOS_HP1_RDQOS {} \
-   CONFIG.PSU__DDR_QOS_HP1_WRQOS {} \
-   CONFIG.PSU__DDR_QOS_HP2_RDQOS {} \
-   CONFIG.PSU__DDR_QOS_HP2_WRQOS {} \
-   CONFIG.PSU__DDR_QOS_HP3_RDQOS {} \
-   CONFIG.PSU__DDR_QOS_HP3_WRQOS {} \
    CONFIG.PSU__DDR_QOS_RD_HPR_THRSHLD {} \
    CONFIG.PSU__DDR_QOS_RD_LPR_THRSHLD {} \
    CONFIG.PSU__DDR_QOS_WR_THRSHLD {} \
@@ -1716,16 +1650,10 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__DDR__INTERFACE__FREQMHZ {600.000} \
    CONFIG.PSU__DEVICE_TYPE {EV} \
    CONFIG.PSU__DISPLAYPORT__LANE0__ENABLE {0} \
-   CONFIG.PSU__DISPLAYPORT__LANE0__IO {<Select>} \
    CONFIG.PSU__DISPLAYPORT__LANE1__ENABLE {0} \
-   CONFIG.PSU__DISPLAYPORT__LANE1__IO {<Select>} \
    CONFIG.PSU__DISPLAYPORT__PERIPHERAL__ENABLE {0} \
    CONFIG.PSU__DLL__ISUSED {1} \
    CONFIG.PSU__DPAUX__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__DPAUX__PERIPHERAL__IO {<Select>} \
-   CONFIG.PSU__DP__LANE_SEL {<Select>} \
-   CONFIG.PSU__DP__REF_CLK_FREQ {<Select>} \
-   CONFIG.PSU__DP__REF_CLK_SEL {<Select>} \
    CONFIG.PSU__ENABLE__DDR__REFRESH__SIGNALS {0} \
    CONFIG.PSU__ENET0__FIFO__ENABLE {0} \
    CONFIG.PSU__ENET0__GRP_MDIO__ENABLE {0} \
@@ -1744,9 +1672,7 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__ENET2__TSU__ENABLE {0} \
    CONFIG.PSU__ENET3__FIFO__ENABLE {0} \
    CONFIG.PSU__ENET3__GRP_MDIO__ENABLE {0} \
-   CONFIG.PSU__ENET3__GRP_MDIO__IO {<Select>} \
    CONFIG.PSU__ENET3__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__ENET3__PERIPHERAL__IO {<Select>} \
    CONFIG.PSU__ENET3__PTP__ENABLE {0} \
    CONFIG.PSU__ENET3__TSU__ENABLE {0} \
    CONFIG.PSU__EN_AXI_STATUS_PORTS {0} \
@@ -1757,7 +1683,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__EXPAND__GIC {0} \
    CONFIG.PSU__EXPAND__LOWER_LPS_SLAVES {0} \
    CONFIG.PSU__EXPAND__UPPER_LPS_SLAVES {0} \
-   CONFIG.PSU__FPDMASTERS_COHERENCY {0} \
    CONFIG.PSU__FPD_SLCR__WDT1__ACT_FREQMHZ {100} \
    CONFIG.PSU__FPD_SLCR__WDT1__FREQMHZ {100} \
    CONFIG.PSU__FPD_SLCR__WDT_CLK_SEL__SELECT {APB} \
@@ -1802,12 +1727,10 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__GPIO2_MIO__PERIPHERAL__ENABLE {0} \
    CONFIG.PSU__GPIO_EMIO_WIDTH {1} \
    CONFIG.PSU__GPIO_EMIO__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__GPIO_EMIO__PERIPHERAL__IO {<Select>} \
    CONFIG.PSU__GPIO_EMIO__WIDTH {[94:0]} \
    CONFIG.PSU__GPU_PP0__POWER__ON {1} \
    CONFIG.PSU__GPU_PP1__POWER__ON {1} \
    CONFIG.PSU__GT_REF_CLK__FREQMHZ {33.333} \
-   CONFIG.PSU__GT__LINK_SPEED {<Select>} \
    CONFIG.PSU__GT__PRE_EMPH_LVL_4 {} \
    CONFIG.PSU__GT__VLT_SWNG_LVL_4 {} \
    CONFIG.PSU__HIGH_ADDRESS__ENABLE {1} \
@@ -1823,7 +1746,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__I2C0__PERIPHERAL__IO {MIO 42 .. 43} \
    CONFIG.PSU__I2C1__GRP_INT__ENABLE {0} \
    CONFIG.PSU__I2C1__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__I2C1__PERIPHERAL__IO {<Select>} \
    CONFIG.PSU__IOU_SLCR__IOU_TTC_APB_CLK__TTC0_SEL {APB} \
    CONFIG.PSU__IOU_SLCR__IOU_TTC_APB_CLK__TTC1_SEL {APB} \
    CONFIG.PSU__IOU_SLCR__IOU_TTC_APB_CLK__TTC2_SEL {APB} \
@@ -1852,24 +1774,10 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__IRQ_P2F_APU_PMU__INT {0} \
    CONFIG.PSU__IRQ_P2F_APU_REGS__INT {0} \
    CONFIG.PSU__IRQ_P2F_ATB_LPD__INT {0} \
-   CONFIG.PSU__IRQ_P2F_CAN0__INT {0} \
-   CONFIG.PSU__IRQ_P2F_CAN1__INT {0} \
    CONFIG.PSU__IRQ_P2F_CLKMON__INT {0} \
-   CONFIG.PSU__IRQ_P2F_CSUPMU_WDT__INT {0} \
-   CONFIG.PSU__IRQ_P2F_CSU_DMA__INT {0} \
-   CONFIG.PSU__IRQ_P2F_CSU__INT {0} \
    CONFIG.PSU__IRQ_P2F_DDR_SS__INT {0} \
    CONFIG.PSU__IRQ_P2F_DPDMA__INT {0} \
-   CONFIG.PSU__IRQ_P2F_DPORT__INT {0} \
    CONFIG.PSU__IRQ_P2F_EFUSE__INT {0} \
-   CONFIG.PSU__IRQ_P2F_ENT0_WAKEUP__INT {0} \
-   CONFIG.PSU__IRQ_P2F_ENT0__INT {0} \
-   CONFIG.PSU__IRQ_P2F_ENT1_WAKEUP__INT {0} \
-   CONFIG.PSU__IRQ_P2F_ENT1__INT {0} \
-   CONFIG.PSU__IRQ_P2F_ENT2_WAKEUP__INT {0} \
-   CONFIG.PSU__IRQ_P2F_ENT2__INT {0} \
-   CONFIG.PSU__IRQ_P2F_ENT3_WAKEUP__INT {0} \
-   CONFIG.PSU__IRQ_P2F_ENT3__INT {0} \
    CONFIG.PSU__IRQ_P2F_FPD_APB__INT {0} \
    CONFIG.PSU__IRQ_P2F_FPD_ATB_ERR__INT {0} \
    CONFIG.PSU__IRQ_P2F_FP_WDT__INT {0} \
@@ -1877,18 +1785,15 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__IRQ_P2F_GPIO__INT {0} \
    CONFIG.PSU__IRQ_P2F_GPU__INT {0} \
    CONFIG.PSU__IRQ_P2F_I2C0__INT {0} \
-   CONFIG.PSU__IRQ_P2F_I2C1__INT {0} \
    CONFIG.PSU__IRQ_P2F_LPD_APB__INT {0} \
    CONFIG.PSU__IRQ_P2F_LPD_APM__INT {0} \
    CONFIG.PSU__IRQ_P2F_LP_WDT__INT {0} \
-   CONFIG.PSU__IRQ_P2F_NAND__INT {0} \
    CONFIG.PSU__IRQ_P2F_OCM_ERR__INT {0} \
    CONFIG.PSU__IRQ_P2F_PCIE_DMA__INT {0} \
    CONFIG.PSU__IRQ_P2F_PCIE_LEGACY__INT {0} \
    CONFIG.PSU__IRQ_P2F_PCIE_MSC__INT {0} \
    CONFIG.PSU__IRQ_P2F_PCIE_MSI__INT {0} \
    CONFIG.PSU__IRQ_P2F_PL_IPI__INT {0} \
-   CONFIG.PSU__IRQ_P2F_QSPI__INT {0} \
    CONFIG.PSU__IRQ_P2F_R5_CORE0_ECC_ERR__INT {0} \
    CONFIG.PSU__IRQ_P2F_R5_CORE1_ECC_ERR__INT {0} \
    CONFIG.PSU__IRQ_P2F_RPU_IPI__INT {0} \
@@ -1896,12 +1801,8 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__IRQ_P2F_RTC_ALARM__INT {0} \
    CONFIG.PSU__IRQ_P2F_RTC_SECONDS__INT {0} \
    CONFIG.PSU__IRQ_P2F_SATA__INT {0} \
-   CONFIG.PSU__IRQ_P2F_SDIO0_WAKE__INT {0} \
-   CONFIG.PSU__IRQ_P2F_SDIO0__INT {0} \
    CONFIG.PSU__IRQ_P2F_SDIO1_WAKE__INT {0} \
    CONFIG.PSU__IRQ_P2F_SDIO1__INT {0} \
-   CONFIG.PSU__IRQ_P2F_SPI0__INT {0} \
-   CONFIG.PSU__IRQ_P2F_SPI1__INT {0} \
    CONFIG.PSU__IRQ_P2F_TTC0__INT0 {0} \
    CONFIG.PSU__IRQ_P2F_TTC0__INT1 {0} \
    CONFIG.PSU__IRQ_P2F_TTC0__INT2 {0} \
@@ -1915,7 +1816,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__IRQ_P2F_TTC3__INT1 {0} \
    CONFIG.PSU__IRQ_P2F_TTC3__INT2 {0} \
    CONFIG.PSU__IRQ_P2F_UART0__INT {0} \
-   CONFIG.PSU__IRQ_P2F_UART1__INT {0} \
    CONFIG.PSU__IRQ_P2F_USB3_ENDPOINT__INT0 {0} \
    CONFIG.PSU__IRQ_P2F_USB3_ENDPOINT__INT1 {0} \
    CONFIG.PSU__IRQ_P2F_USB3_OTG__INT0 {0} \
@@ -1937,8 +1837,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__LPD_SLCR__CSUPMU_WDT_CLK_SEL__SELECT {APB} \
    CONFIG.PSU__LPD_SLCR__CSUPMU__ACT_FREQMHZ {100} \
    CONFIG.PSU__LPD_SLCR__CSUPMU__FREQMHZ {100} \
-   CONFIG.PSU__MAXIGP0__DATA_WIDTH {128} \
-   CONFIG.PSU__MAXIGP1__DATA_WIDTH {128} \
    CONFIG.PSU__MAXIGP2__DATA_WIDTH {32} \
    CONFIG.PSU__M_AXI_GP0_SUPPORTS_NARROW_BURST {1} \
    CONFIG.PSU__M_AXI_GP1_SUPPORTS_NARROW_BURST {1} \
@@ -1965,9 +1863,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__PCIE__BAR0_64BIT {0} \
    CONFIG.PSU__PCIE__BAR0_ENABLE {0} \
    CONFIG.PSU__PCIE__BAR0_PREFETCHABLE {0} \
-   CONFIG.PSU__PCIE__BAR0_SCALE {<Select>} \
-   CONFIG.PSU__PCIE__BAR0_SIZE {<Select>} \
-   CONFIG.PSU__PCIE__BAR0_TYPE {<Select>} \
    CONFIG.PSU__PCIE__BAR0_VAL {} \
    CONFIG.PSU__PCIE__BAR1_64BIT {0} \
    CONFIG.PSU__PCIE__BAR1_ENABLE {0} \
@@ -1989,7 +1884,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__PCIE__BAR5_ENABLE {0} \
    CONFIG.PSU__PCIE__BAR5_PREFETCHABLE {0} \
    CONFIG.PSU__PCIE__BAR5_VAL {} \
-   CONFIG.PSU__PCIE__BRIDGE_BAR_INDICATOR {<Select>} \
    CONFIG.PSU__PCIE__CLASS_CODE_BASE {0x06} \
    CONFIG.PSU__PCIE__CLASS_CODE_INTERFACE {0x0} \
    CONFIG.PSU__PCIE__CLASS_CODE_SUB {0x04} \
@@ -1999,7 +1893,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__PCIE__CORRECTABLE_INT_ERR {0} \
    CONFIG.PSU__PCIE__CRS_SW_VISIBILITY {0} \
    CONFIG.PSU__PCIE__DEVICE_ID {0xD011} \
-   CONFIG.PSU__PCIE__DEVICE_PORT_TYPE {<Select>} \
    CONFIG.PSU__PCIE__ECRC_CHECK {0} \
    CONFIG.PSU__PCIE__ECRC_ERR {0} \
    CONFIG.PSU__PCIE__ECRC_GEN {0} \
@@ -2011,13 +1904,9 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__PCIE__INTX_GENERATION {1} \
    CONFIG.PSU__PCIE__INTX_PIN {<Select>} \
    CONFIG.PSU__PCIE__LANE0__ENABLE {0} \
-   CONFIG.PSU__PCIE__LANE0__IO {<Select>} \
    CONFIG.PSU__PCIE__LANE1__ENABLE {0} \
    CONFIG.PSU__PCIE__LANE2__ENABLE {0} \
    CONFIG.PSU__PCIE__LANE3__ENABLE {0} \
-   CONFIG.PSU__PCIE__LINK_SPEED {<Select>} \
-   CONFIG.PSU__PCIE__MAXIMUM_LINK_WIDTH {<Select>} \
-   CONFIG.PSU__PCIE__MAX_PAYLOAD_SIZE {<Select>} \
    CONFIG.PSU__PCIE__MC_BLOCKED_TLP {0} \
    CONFIG.PSU__PCIE__MSIX_BAR_INDICATOR {} \
    CONFIG.PSU__PCIE__MSIX_CAPABILITY {0} \
@@ -2030,14 +1919,10 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__PCIE__MULTIHEADER {0} \
    CONFIG.PSU__PCIE__PERIPHERAL__ENABLE {0} \
    CONFIG.PSU__PCIE__PERIPHERAL__ENDPOINT_ENABLE {1} \
-   CONFIG.PSU__PCIE__PERIPHERAL__ENDPOINT_IO {<Select>} \
    CONFIG.PSU__PCIE__PERIPHERAL__ROOTPORT_ENABLE {0} \
-   CONFIG.PSU__PCIE__PERIPHERAL__ROOTPORT_IO {<Select>} \
    CONFIG.PSU__PCIE__PERM_ROOT_ERR_UPDATE {0} \
    CONFIG.PSU__PCIE__RECEIVER_ERR {0} \
    CONFIG.PSU__PCIE__RECEIVER_OVERFLOW {0} \
-   CONFIG.PSU__PCIE__REF_CLK_FREQ {<Select>} \
-   CONFIG.PSU__PCIE__REF_CLK_SEL {<Select>} \
    CONFIG.PSU__PCIE__RESET__POLARITY {Active Low} \
    CONFIG.PSU__PCIE__REVISION_ID {0x0} \
    CONFIG.PSU__PCIE__SUBSYSTEM_ID {0x7} \
@@ -2091,40 +1976,27 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__QSPI_COHERENCY {0} \
    CONFIG.PSU__QSPI_ROUTE_THROUGH_FPD {0} \
    CONFIG.PSU__QSPI__GRP_FBCLK__ENABLE {0} \
-   CONFIG.PSU__QSPI__GRP_FBCLK__IO {<Select>} \
-   CONFIG.PSU__QSPI__PERIPHERAL__DATA_MODE {<Select>} \
    CONFIG.PSU__QSPI__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__QSPI__PERIPHERAL__IO {<Select>} \
-   CONFIG.PSU__QSPI__PERIPHERAL__MODE {<Select>} \
    CONFIG.PSU__REPORT__DBGLOG {0} \
    CONFIG.PSU__RPU_COHERENCY {0} \
    CONFIG.PSU__RPU__POWER__ON {1} \
    CONFIG.PSU__SATA__LANE0__ENABLE {0} \
    CONFIG.PSU__SATA__LANE1__ENABLE {0} \
    CONFIG.PSU__SATA__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__SAXIGP0__DATA_WIDTH {128} \
-   CONFIG.PSU__SAXIGP1__DATA_WIDTH {128} \
    CONFIG.PSU__SAXIGP2__DATA_WIDTH {128} \
    CONFIG.PSU__SAXIGP3__DATA_WIDTH {128} \
    CONFIG.PSU__SAXIGP4__DATA_WIDTH {128} \
-   CONFIG.PSU__SAXIGP5__DATA_WIDTH {128} \
-   CONFIG.PSU__SAXIGP6__DATA_WIDTH {128} \
    CONFIG.PSU__SD0_COHERENCY {0} \
    CONFIG.PSU__SD0_ROUTE_THROUGH_FPD {0} \
-   CONFIG.PSU__SD0__DATA_TRANSFER_MODE {<Select>} \
    CONFIG.PSU__SD0__GRP_CD__ENABLE {0} \
    CONFIG.PSU__SD0__GRP_POW__ENABLE {0} \
-   CONFIG.PSU__SD0__GRP_POW__IO {<Select>} \
    CONFIG.PSU__SD0__GRP_WP__ENABLE {0} \
    CONFIG.PSU__SD0__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__SD0__PERIPHERAL__IO {<Select>} \
    CONFIG.PSU__SD0__RESET__ENABLE {1} \
-   CONFIG.PSU__SD0__SLOT_TYPE {<Select>} \
    CONFIG.PSU__SD1_COHERENCY {0} \
    CONFIG.PSU__SD1_ROUTE_THROUGH_FPD {0} \
    CONFIG.PSU__SD1__DATA_TRANSFER_MODE {4Bit} \
    CONFIG.PSU__SD1__GRP_CD__ENABLE {0} \
-   CONFIG.PSU__SD1__GRP_CD__IO {<Select>} \
    CONFIG.PSU__SD1__GRP_POW__ENABLE {0} \
    CONFIG.PSU__SD1__GRP_WP__ENABLE {0} \
    CONFIG.PSU__SD1__PERIPHERAL__ENABLE {1} \
@@ -2153,7 +2025,6 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__TCM1A__POWER__ON {1} \
    CONFIG.PSU__TCM1B__POWER__ON {1} \
    CONFIG.PSU__TESTSCAN__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__TRACE_PIPELINE_WIDTH {8} \
    CONFIG.PSU__TRACE__INTERNAL_WIDTH {32} \
    CONFIG.PSU__TRACE__PERIPHERAL__ENABLE {0} \
    CONFIG.PSU__TRISTATE__INVERTED {1} \
@@ -2179,15 +2050,10 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__UART0__MODEM__ENABLE {0} \
    CONFIG.PSU__UART0__PERIPHERAL__ENABLE {1} \
    CONFIG.PSU__UART0__PERIPHERAL__IO {MIO 38 .. 39} \
-   CONFIG.PSU__UART1__BAUD_RATE {<Select>} \
    CONFIG.PSU__UART1__MODEM__ENABLE {0} \
    CONFIG.PSU__UART1__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__UART1__PERIPHERAL__IO {<Select>} \
    CONFIG.PSU__USB0_COHERENCY {0} \
    CONFIG.PSU__USB0__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__USB0__PERIPHERAL__IO {<Select>} \
-   CONFIG.PSU__USB0__REF_CLK_FREQ {<Select>} \
-   CONFIG.PSU__USB0__REF_CLK_SEL {<Select>} \
    CONFIG.PSU__USB0__RESET__ENABLE {1} \
    CONFIG.PSU__USB0__RESET__IO {MIO 31} \
    CONFIG.PSU__USB1_COHERENCY {0} \
@@ -2197,18 +2063,11 @@ proc create_root_design { parentCell } {
    CONFIG.PSU__USB2_1__EMIO__ENABLE {0} \
    CONFIG.PSU__USB3_0__EMIO__ENABLE {0} \
    CONFIG.PSU__USB3_0__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__USB3_0__PERIPHERAL__IO {<Select>} \
    CONFIG.PSU__USB3_1__EMIO__ENABLE {0} \
    CONFIG.PSU__USB3_1__PERIPHERAL__ENABLE {0} \
-   CONFIG.PSU__USB__RESET__MODE {<Select>} \
-   CONFIG.PSU__USB__RESET__POLARITY {<Select>} \
-   CONFIG.PSU__USE_DIFF_RW_CLK_GP0 {0} \
-   CONFIG.PSU__USE_DIFF_RW_CLK_GP1 {0} \
    CONFIG.PSU__USE_DIFF_RW_CLK_GP2 {0} \
    CONFIG.PSU__USE_DIFF_RW_CLK_GP3 {0} \
    CONFIG.PSU__USE_DIFF_RW_CLK_GP4 {0} \
-   CONFIG.PSU__USE_DIFF_RW_CLK_GP5 {0} \
-   CONFIG.PSU__USE_DIFF_RW_CLK_GP6 {0} \
    CONFIG.PSU__USE__ADMA {0} \
    CONFIG.PSU__USE__APU_LEGACY_INTERRUPT {0} \
    CONFIG.PSU__USE__AUDIO {0} \
@@ -2280,6 +2139,7 @@ proc create_root_design { parentCell } {
   connect_bd_intf_net -intf_net axi_interconnect_0_M06_AXI [get_bd_intf_pins axi_interconnect_0/M06_AXI] [get_bd_intf_pins axi_vdma_0/S_AXI_LITE]
   connect_bd_intf_net -intf_net axi_interconnect_0_M07_AXI [get_bd_intf_pins axi_interconnect_0/M07_AXI] [get_bd_intf_pins axi_vdma_1/S_AXI_LITE]
   connect_bd_intf_net -intf_net axi_interconnect_0_M08_AXI [get_bd_intf_pins axi_interconnect_0/M08_AXI] [get_bd_intf_pins axi_vdma_2/S_AXI_LITE]
+  connect_bd_intf_net -intf_net axi_interconnect_0_M09_AXI [get_bd_intf_pins axi_interconnect_0/M09_AXI] [get_bd_intf_pins d10_pcie_time_0/s_axi]
   connect_bd_intf_net -intf_net axi_traffic_gen_0_M_AXI_LITE_CH1 [get_bd_intf_pins axi_traffic_gen_0/M_AXI_LITE_CH1] [get_bd_intf_pins mipi_csi2_tx_subsyst_0/s_axi]
   connect_bd_intf_net -intf_net axi_traffic_gen_1_M_AXI_LITE_CH1 [get_bd_intf_pins axi_traffic_gen_1/M_AXI_LITE_CH1] [get_bd_intf_pins mipi_csi2_tx_subsyst_1/s_axi]
   connect_bd_intf_net -intf_net axi_traffic_gen_2_M_AXI_LITE_CH1 [get_bd_intf_pins axi_traffic_gen_2/M_AXI_LITE_CH1] [get_bd_intf_pins mipi_csi2_tx_subsyst_2/s_axi]
@@ -2309,6 +2169,7 @@ proc create_root_design { parentCell } {
   connect_bd_intf_net -intf_net smartconnect_hp_0_M00_AXI [get_bd_intf_pins smartconnect_hp_0/M00_AXI] [get_bd_intf_pins zynq_ultra_ps_e_0/S_AXI_HP0_FPD]
   connect_bd_intf_net -intf_net smartconnect_hp_1_M00_AXI [get_bd_intf_pins smartconnect_hp_1/M00_AXI] [get_bd_intf_pins zynq_ultra_ps_e_0/S_AXI_HP1_FPD]
   connect_bd_intf_net -intf_net smartconnect_hp_2_M00_AXI [get_bd_intf_pins smartconnect_hp_2/M00_AXI] [get_bd_intf_pins zynq_ultra_ps_e_0/S_AXI_HP2_FPD]
+  connect_bd_intf_net -intf_net xdma_0_M_AXI_LITE [get_bd_intf_pins d10_pcie_time_0/S_AXI_PCIE] [get_bd_intf_pins xdma_0/M_AXI_LITE]
   connect_bd_intf_net -intf_net xdma_0_pcie_mgt [get_bd_intf_ports pcie_mgt] [get_bd_intf_pins xdma_0/pcie_mgt]
   connect_bd_intf_net -intf_net zynq_ultra_ps_e_0_M_AXI_HPM0_LPD [get_bd_intf_pins axi_interconnect_0/S00_AXI] [get_bd_intf_pins zynq_ultra_ps_e_0/M_AXI_HPM0_LPD]
 
@@ -2317,10 +2178,16 @@ proc create_root_design { parentCell } {
   connect_bd_net -net axis_subset_converter_0_m_axis_tuser [get_bd_pins axis_subset_converter_0/m_axis_tuser] [get_bd_pins ila_0/probe0] [get_bd_pins mipi_csi2_tx_subsyst_0/s_axis_tuser]
   connect_bd_net -net axis_subset_converter_0_m_axis_tvalid [get_bd_pins axis_subset_converter_0/m_axis_tvalid] [get_bd_pins ila_0/probe1] [get_bd_pins mipi_csi2_tx_subsyst_0/s_axis_tvalid]
   connect_bd_net -net clk_wiz_0_clk_out1 [get_bd_pins clk_wiz_0/clk_out1] [get_bd_pins mipi_csi2_rx_subsyst_0/dphy_clk_200M] [get_bd_pins mipi_csi2_tx_subsyst_0/dphy_clk_200M] [get_bd_pins mipi_csi2_tx_subsyst_1/dphy_clk_200M] [get_bd_pins mipi_csi2_tx_subsyst_2/dphy_clk_200M]
-  connect_bd_net -net clk_wiz_0_clk_out2 [get_bd_pins axi_traffic_gen_0/s_axi_aclk] [get_bd_pins axi_traffic_gen_1/s_axi_aclk] [get_bd_pins axi_traffic_gen_2/s_axi_aclk] [get_bd_pins axi_vdma_0/m_axis_mm2s_aclk] [get_bd_pins axi_vdma_1/m_axis_mm2s_aclk] [get_bd_pins axi_vdma_2/m_axis_mm2s_aclk] [get_bd_pins axis_subset_converter_0/aclk] [get_bd_pins axis_subset_converter_1/aclk] [get_bd_pins axis_subset_converter_2/aclk] [get_bd_pins clk_wiz_0/clk_out2] [get_bd_pins cout_0/clk] [get_bd_pins fsync_ctrl_0/fclk] [get_bd_pins ila_0/clk] [get_bd_pins lane_inject_0/pix_clk] [get_bd_pins lane_inject_1/pix_clk] [get_bd_pins lane_inject_2/pix_clk] [get_bd_pins mipi_csi2_rx_subsyst_0/video_aclk] [get_bd_pins mipi_csi2_tx_subsyst_0/s_axis_aclk] [get_bd_pins mipi_csi2_tx_subsyst_1/s_axis_aclk] [get_bd_pins mipi_csi2_tx_subsyst_2/s_axis_aclk] [get_bd_pins mipi_gen_0/clk] [get_bd_pins proc_sys_reset_mipi/slowest_sync_clk]
+  connect_bd_net -net clk_wiz_0_clk_out2 [get_bd_pins axi_traffic_gen_0/s_axi_aclk] [get_bd_pins axi_traffic_gen_1/s_axi_aclk] [get_bd_pins axi_traffic_gen_2/s_axi_aclk] [get_bd_pins axi_vdma_0/m_axis_mm2s_aclk] [get_bd_pins axi_vdma_1/m_axis_mm2s_aclk] [get_bd_pins axi_vdma_2/m_axis_mm2s_aclk] [get_bd_pins axis_subset_converter_0/aclk] [get_bd_pins axis_subset_converter_1/aclk] [get_bd_pins axis_subset_converter_2/aclk] [get_bd_pins clk_wiz_0/clk_out2] [get_bd_pins cout_0/clk] [get_bd_pins d10_pcie_time_0/fclk] [get_bd_pins fsync_ctrl_0/fclk] [get_bd_pins ila_0/clk] [get_bd_pins lane_inject_0/pix_clk] [get_bd_pins lane_inject_1/pix_clk] [get_bd_pins lane_inject_2/pix_clk] [get_bd_pins mipi_csi2_rx_subsyst_0/video_aclk] [get_bd_pins mipi_csi2_tx_subsyst_0/s_axis_aclk] [get_bd_pins mipi_csi2_tx_subsyst_1/s_axis_aclk] [get_bd_pins mipi_csi2_tx_subsyst_2/s_axis_aclk] [get_bd_pins mipi_gen_0/clk] [get_bd_pins proc_sys_reset_mipi/slowest_sync_clk]
   connect_bd_net -net clk_wiz_0_locked [get_bd_pins clk_wiz_0/locked] [get_bd_pins proc_sys_reset_mipi/dcm_locked]
   connect_bd_net -net cout_0_cnt [get_bd_pins cout_0/cnt]
-  connect_bd_net -net fsync_ctrl_0_fsync_en [get_bd_pins fsync_ctrl_0/fsync_en] [get_bd_pins mipi_gen_0/fsync_en]
+  connect_bd_net -net d10_pcie_time_0_m_axis_c2h_tdata [get_bd_pins d10_pcie_time_0/m_axis_c2h_tdata] [get_bd_pins xdma_0/s_axis_c2h_tdata_0]
+  connect_bd_net -net d10_pcie_time_0_m_axis_c2h_tkeep [get_bd_pins d10_pcie_time_0/m_axis_c2h_tkeep] [get_bd_pins xdma_0/s_axis_c2h_tkeep_0]
+  connect_bd_net -net d10_pcie_time_0_m_axis_c2h_tlast [get_bd_pins d10_pcie_time_0/m_axis_c2h_tlast] [get_bd_pins xdma_0/s_axis_c2h_tlast_0]
+  connect_bd_net -net d10_pcie_time_0_m_axis_c2h_tvalid [get_bd_pins d10_pcie_time_0/m_axis_c2h_tvalid] [get_bd_pins xdma_0/s_axis_c2h_tvalid_0]
+  connect_bd_net -net d10_pcie_time_0_pcie_fsync_permit [get_bd_pins d10_pcie_time_0/pcie_fsync_permit] [get_bd_pins fsync_arm_0/pcie_permit]
+  connect_bd_net -net fsync_arm_0_fsync_en [get_bd_pins fsync_arm_0/fsync_en] [get_bd_pins mipi_gen_0/fsync_en]
+  connect_bd_net -net fsync_ctrl_0_fsync_en [get_bd_pins fsync_arm_0/ps_en] [get_bd_pins fsync_ctrl_0/fsync_en]
   connect_bd_net -net fsync_in_1 [get_bd_ports fsync_in] [get_bd_pins fsync_irq_0/fsync_in] [get_bd_pins mipi_gen_0/fsync_in]
   connect_bd_net -net fsync_irq_0_usr_irq_req [get_bd_pins fsync_irq_0/usr_irq_req]
   connect_bd_net -net lane_inject_0_dbg_bus [get_bd_pins lane_inject_0/dbg_bus] [get_bd_pins pcie_diag_0/lane_dbg_bus]
@@ -2353,7 +2220,7 @@ proc create_root_design { parentCell } {
   connect_bd_net -net mipi_csi2_tx_subsyst_0_txbyteclkhs [get_bd_pins mipi_csi2_tx_subsyst_0/txbyteclkhs] [get_bd_pins mipi_csi2_tx_subsyst_1/txbyteclkhs_in]
   connect_bd_net -net mipi_csi2_tx_subsyst_0_txclkesc_out [get_bd_pins mipi_csi2_tx_subsyst_0/txclkesc_out] [get_bd_pins mipi_csi2_tx_subsyst_1/txclkesc_in]
   connect_bd_net -net mipi_gen_0_dbg_bus [get_bd_pins ila_0/probe7] [get_bd_pins mipi_gen_0/dbg_bus]
-  connect_bd_net -net mipi_gen_0_fsync_mon_rise [get_bd_pins fsync_ctrl_0/mon_rise] [get_bd_pins mipi_gen_0/fsync_mon_rise]
+  connect_bd_net -net mipi_gen_0_fsync_mon_rise [get_bd_pins d10_pcie_time_0/mon_rise] [get_bd_pins fsync_ctrl_0/mon_rise] [get_bd_pins mipi_gen_0/fsync_mon_rise]
   connect_bd_net -net mipi_gen_0_tx1_frame_done [get_bd_pins ila_0/probe6] [get_bd_pins lane_inject_0/frame_done] [get_bd_pins mipi_gen_0/tx1_frame_done]
   connect_bd_net -net mipi_gen_0_tx1_frame_start [get_bd_pins ila_0/probe5] [get_bd_pins lane_inject_0/frame_start] [get_bd_pins mipi_gen_0/tx1_frame_start]
   connect_bd_net -net mipi_gen_0_tx1_pix_ready [get_bd_pins lane_inject_0/pix_ready] [get_bd_pins mipi_gen_0/tx1_pix_ready]
@@ -2366,8 +2233,8 @@ proc create_root_design { parentCell } {
   connect_bd_net -net pcie_diag_0_dbg_bus [get_bd_pins pcie_diag_0/dbg_bus]
   connect_bd_net -net pcie_rst_n_1 [get_bd_ports pcie_rst_n] [get_bd_pins pcie_diag_0/pcie_rst_n] [get_bd_pins xdma_0/sys_rst_n]
   connect_bd_net -net proc_sys_reset_1_interconnect_aresetn [get_bd_pins axi_interconnect_0/ARESETN] [get_bd_pins proc_sys_reset_100m/interconnect_aresetn]
-  connect_bd_net -net proc_sys_reset_1_peripheral_aresetn [get_bd_pins axi_interconnect_0/M00_ARESETN] [get_bd_pins axi_interconnect_0/M01_ARESETN] [get_bd_pins axi_interconnect_0/M02_ARESETN] [get_bd_pins axi_interconnect_0/M03_ARESETN] [get_bd_pins axi_interconnect_0/M04_ARESETN] [get_bd_pins axi_interconnect_0/M05_ARESETN] [get_bd_pins axi_interconnect_0/M06_ARESETN] [get_bd_pins axi_interconnect_0/M07_ARESETN] [get_bd_pins axi_interconnect_0/M08_ARESETN] [get_bd_pins axi_interconnect_0/S00_ARESETN] [get_bd_pins axi_vdma_0/axi_resetn] [get_bd_pins axi_vdma_1/axi_resetn] [get_bd_pins axi_vdma_2/axi_resetn] [get_bd_pins fsync_ctrl_0/s_axi_aresetn] [get_bd_pins mipi_csi2_rx_subsyst_0/lite_aresetn] [get_bd_pins proc_sys_reset_100m/peripheral_aresetn]
-  connect_bd_net -net proc_sys_reset_mipi_peripheral_aresetn [get_bd_pins axi_traffic_gen_0/s_axi_aresetn] [get_bd_pins axi_traffic_gen_1/s_axi_aresetn] [get_bd_pins axi_traffic_gen_2/s_axi_aresetn] [get_bd_pins axis_subset_converter_0/aresetn] [get_bd_pins axis_subset_converter_1/aresetn] [get_bd_pins axis_subset_converter_2/aresetn] [get_bd_pins mipi_csi2_rx_subsyst_0/video_aresetn] [get_bd_pins mipi_csi2_tx_subsyst_0/s_axis_aresetn] [get_bd_pins mipi_csi2_tx_subsyst_1/s_axis_aresetn] [get_bd_pins mipi_csi2_tx_subsyst_2/s_axis_aresetn] [get_bd_pins proc_sys_reset_mipi/peripheral_aresetn]
+  connect_bd_net -net proc_sys_reset_1_peripheral_aresetn [get_bd_pins axi_interconnect_0/M00_ARESETN] [get_bd_pins axi_interconnect_0/M01_ARESETN] [get_bd_pins axi_interconnect_0/M02_ARESETN] [get_bd_pins axi_interconnect_0/M03_ARESETN] [get_bd_pins axi_interconnect_0/M04_ARESETN] [get_bd_pins axi_interconnect_0/M05_ARESETN] [get_bd_pins axi_interconnect_0/M06_ARESETN] [get_bd_pins axi_interconnect_0/M07_ARESETN] [get_bd_pins axi_interconnect_0/M08_ARESETN] [get_bd_pins axi_interconnect_0/M09_ARESETN] [get_bd_pins axi_interconnect_0/S00_ARESETN] [get_bd_pins axi_vdma_0/axi_resetn] [get_bd_pins axi_vdma_1/axi_resetn] [get_bd_pins axi_vdma_2/axi_resetn] [get_bd_pins d10_pcie_time_0/s_axi_aresetn] [get_bd_pins fsync_ctrl_0/s_axi_aresetn] [get_bd_pins mipi_csi2_rx_subsyst_0/lite_aresetn] [get_bd_pins proc_sys_reset_100m/peripheral_aresetn]
+  connect_bd_net -net proc_sys_reset_mipi_peripheral_aresetn [get_bd_pins axi_traffic_gen_0/s_axi_aresetn] [get_bd_pins axi_traffic_gen_1/s_axi_aresetn] [get_bd_pins axi_traffic_gen_2/s_axi_aresetn] [get_bd_pins axis_subset_converter_0/aresetn] [get_bd_pins axis_subset_converter_1/aresetn] [get_bd_pins axis_subset_converter_2/aresetn] [get_bd_pins d10_pcie_time_0/fresetn] [get_bd_pins mipi_csi2_rx_subsyst_0/video_aresetn] [get_bd_pins mipi_csi2_tx_subsyst_0/s_axis_aresetn] [get_bd_pins mipi_csi2_tx_subsyst_1/s_axis_aresetn] [get_bd_pins mipi_csi2_tx_subsyst_2/s_axis_aresetn] [get_bd_pins proc_sys_reset_mipi/peripheral_aresetn]
   connect_bd_net -net proc_sys_reset_mipi_peripheral_reset [get_bd_pins lane_inject_0/pix_rst] [get_bd_pins lane_inject_1/pix_rst] [get_bd_pins lane_inject_2/pix_rst] [get_bd_pins proc_sys_reset_mipi/peripheral_reset]
   connect_bd_net -net proc_sys_reset_pcie_peripheral_aresetn [get_bd_pins proc_sys_reset_pcie/peripheral_aresetn] [get_bd_pins smartconnect_hp_0/aresetn] [get_bd_pins smartconnect_hp_1/aresetn] [get_bd_pins smartconnect_hp_2/aresetn]
   connect_bd_net -net proc_sys_reset_pcie_peripheral_reset [get_bd_pins lane_inject_0/h2c_rst] [get_bd_pins lane_inject_1/h2c_rst] [get_bd_pins lane_inject_2/h2c_rst] [get_bd_pins proc_sys_reset_pcie/peripheral_reset]
@@ -2375,8 +2242,8 @@ proc create_root_design { parentCell } {
   connect_bd_net -net util_ds_buf_pcie_IBUF_OUT [get_bd_pins util_ds_buf_pcie/IBUF_OUT] [get_bd_pins xdma_0/sys_clk_gt]
   connect_bd_net -net vio_inject_debug_probe_out0 [get_bd_pins lane_inject_0/dbg_fsync_en] [get_bd_pins vio_inject_debug/probe_out0]
   connect_bd_net -net vio_inject_debug_probe_out1 [get_bd_pins lane_inject_0/dbg_fsync] [get_bd_pins vio_inject_debug/probe_out1]
-  connect_bd_net -net xdma_0_axi_aclk [get_bd_pins axi_vdma_0/m_axi_mm2s_aclk] [get_bd_pins axi_vdma_0/m_axi_s2mm_aclk] [get_bd_pins axi_vdma_0/s_axis_s2mm_aclk] [get_bd_pins axi_vdma_1/m_axi_mm2s_aclk] [get_bd_pins axi_vdma_1/m_axi_s2mm_aclk] [get_bd_pins axi_vdma_1/s_axis_s2mm_aclk] [get_bd_pins axi_vdma_2/m_axi_mm2s_aclk] [get_bd_pins axi_vdma_2/m_axi_s2mm_aclk] [get_bd_pins axi_vdma_2/s_axis_s2mm_aclk] [get_bd_pins fsync_irq_0/clk] [get_bd_pins lane_inject_0/h2c_clk] [get_bd_pins lane_inject_1/h2c_clk] [get_bd_pins lane_inject_2/h2c_clk] [get_bd_pins pcie_diag_0/axi_aclk] [get_bd_pins proc_sys_reset_pcie/slowest_sync_clk] [get_bd_pins smartconnect_hp_0/aclk] [get_bd_pins smartconnect_hp_1/aclk] [get_bd_pins smartconnect_hp_2/aclk] [get_bd_pins xdma_0/axi_aclk] [get_bd_pins zynq_ultra_ps_e_0/saxihp0_fpd_aclk] [get_bd_pins zynq_ultra_ps_e_0/saxihp1_fpd_aclk] [get_bd_pins zynq_ultra_ps_e_0/saxihp2_fpd_aclk]
-  connect_bd_net -net xdma_0_axi_aresetn [get_bd_pins fsync_irq_0/resetn] [get_bd_pins proc_sys_reset_pcie/ext_reset_in] [get_bd_pins xdma_0/axi_aresetn]
+  connect_bd_net -net xdma_0_axi_aclk [get_bd_pins axi_vdma_0/m_axi_mm2s_aclk] [get_bd_pins axi_vdma_0/m_axi_s2mm_aclk] [get_bd_pins axi_vdma_0/s_axis_s2mm_aclk] [get_bd_pins axi_vdma_1/m_axi_mm2s_aclk] [get_bd_pins axi_vdma_1/m_axi_s2mm_aclk] [get_bd_pins axi_vdma_1/s_axis_s2mm_aclk] [get_bd_pins axi_vdma_2/m_axi_mm2s_aclk] [get_bd_pins axi_vdma_2/m_axi_s2mm_aclk] [get_bd_pins axi_vdma_2/s_axis_s2mm_aclk] [get_bd_pins d10_pcie_time_0/pcie_aclk] [get_bd_pins fsync_irq_0/clk] [get_bd_pins lane_inject_0/h2c_clk] [get_bd_pins lane_inject_1/h2c_clk] [get_bd_pins lane_inject_2/h2c_clk] [get_bd_pins pcie_diag_0/axi_aclk] [get_bd_pins proc_sys_reset_pcie/slowest_sync_clk] [get_bd_pins smartconnect_hp_0/aclk] [get_bd_pins smartconnect_hp_1/aclk] [get_bd_pins smartconnect_hp_2/aclk] [get_bd_pins xdma_0/axi_aclk] [get_bd_pins zynq_ultra_ps_e_0/saxihp0_fpd_aclk] [get_bd_pins zynq_ultra_ps_e_0/saxihp1_fpd_aclk] [get_bd_pins zynq_ultra_ps_e_0/saxihp2_fpd_aclk]
+  connect_bd_net -net xdma_0_axi_aresetn [get_bd_pins d10_pcie_time_0/pcie_aresetn] [get_bd_pins fsync_irq_0/resetn] [get_bd_pins proc_sys_reset_pcie/ext_reset_in] [get_bd_pins xdma_0/axi_aresetn]
   connect_bd_net -net xdma_0_m_axis_h2c_tdata_0 [get_bd_pins lane_inject_0/h2c_tdata] [get_bd_pins xdma_0/m_axis_h2c_tdata_0]
   connect_bd_net -net xdma_0_m_axis_h2c_tdata_1 [get_bd_pins lane_inject_1/h2c_tdata] [get_bd_pins xdma_0/m_axis_h2c_tdata_1]
   connect_bd_net -net xdma_0_m_axis_h2c_tdata_2 [get_bd_pins lane_inject_2/h2c_tdata] [get_bd_pins xdma_0/m_axis_h2c_tdata_2]
@@ -2386,12 +2253,13 @@ proc create_root_design { parentCell } {
   connect_bd_net -net xdma_0_m_axis_h2c_tvalid_0 [get_bd_pins lane_inject_0/h2c_tvalid] [get_bd_pins xdma_0/m_axis_h2c_tvalid_0]
   connect_bd_net -net xdma_0_m_axis_h2c_tvalid_1 [get_bd_pins lane_inject_1/h2c_tvalid] [get_bd_pins xdma_0/m_axis_h2c_tvalid_1]
   connect_bd_net -net xdma_0_m_axis_h2c_tvalid_2 [get_bd_pins lane_inject_2/h2c_tvalid] [get_bd_pins xdma_0/m_axis_h2c_tvalid_2]
+  connect_bd_net -net xdma_0_s_axis_c2h_tready_0 [get_bd_pins d10_pcie_time_0/m_axis_c2h_tready] [get_bd_pins xdma_0/s_axis_c2h_tready_0]
   connect_bd_net -net xdma_0_user_lnk_up [get_bd_pins pcie_diag_0/user_lnk_up] [get_bd_pins xdma_0/user_lnk_up]
   connect_bd_net -net xlconstant_1_dout [get_bd_pins cout_0/tready] [get_bd_pins mipi_csi2_rx_subsyst_0/video_out_tready] [get_bd_pins xlconstant_1/dout]
-  connect_bd_net -net xlconstant_c2h_dout [get_bd_pins xdma_0/s_axis_c2h_tlast_0] [get_bd_pins xdma_0/s_axis_c2h_tvalid_0] [get_bd_pins xlconstant_c2h/dout]
+  connect_bd_net -net xlconstant_c2h_dout [get_bd_pins xlconstant_c2h/dout]
   connect_bd_net -net xlconstant_dbg_zero_dout [get_bd_pins lane_inject_1/dbg_fsync] [get_bd_pins lane_inject_1/dbg_fsync_en] [get_bd_pins lane_inject_2/dbg_fsync] [get_bd_pins lane_inject_2/dbg_fsync_en] [get_bd_pins xlconstant_dbg_zero/dout]
   connect_bd_net -net xlconstant_usr_irq_0_dout [get_bd_pins fsync_irq_0/usr_irq_ack] [get_bd_pins xdma_0/usr_irq_req] [get_bd_pins xlconstant_usr_irq_0/dout]
-  connect_bd_net -net zynq_ultra_ps_e_0_pl_clk0 [get_bd_pins axi_interconnect_0/ACLK] [get_bd_pins axi_interconnect_0/M00_ACLK] [get_bd_pins axi_interconnect_0/M01_ACLK] [get_bd_pins axi_interconnect_0/M02_ACLK] [get_bd_pins axi_interconnect_0/M03_ACLK] [get_bd_pins axi_interconnect_0/M04_ACLK] [get_bd_pins axi_interconnect_0/M05_ACLK] [get_bd_pins axi_interconnect_0/M06_ACLK] [get_bd_pins axi_interconnect_0/M07_ACLK] [get_bd_pins axi_interconnect_0/M08_ACLK] [get_bd_pins axi_interconnect_0/S00_ACLK] [get_bd_pins axi_vdma_0/s_axi_lite_aclk] [get_bd_pins axi_vdma_1/s_axi_lite_aclk] [get_bd_pins axi_vdma_2/s_axi_lite_aclk] [get_bd_pins fsync_ctrl_0/s_axi_aclk] [get_bd_pins mipi_csi2_rx_subsyst_0/lite_aclk] [get_bd_pins mipi_gen_0/dbg_clk] [get_bd_pins pcie_diag_0/dbg_clk] [get_bd_pins proc_sys_reset_100m/slowest_sync_clk] [get_bd_pins vio_inject_debug/clk] [get_bd_pins zynq_ultra_ps_e_0/maxihpm0_lpd_aclk] [get_bd_pins zynq_ultra_ps_e_0/pl_clk0]
+  connect_bd_net -net zynq_ultra_ps_e_0_pl_clk0 [get_bd_pins axi_interconnect_0/ACLK] [get_bd_pins axi_interconnect_0/M00_ACLK] [get_bd_pins axi_interconnect_0/M01_ACLK] [get_bd_pins axi_interconnect_0/M02_ACLK] [get_bd_pins axi_interconnect_0/M03_ACLK] [get_bd_pins axi_interconnect_0/M04_ACLK] [get_bd_pins axi_interconnect_0/M05_ACLK] [get_bd_pins axi_interconnect_0/M06_ACLK] [get_bd_pins axi_interconnect_0/M07_ACLK] [get_bd_pins axi_interconnect_0/M08_ACLK] [get_bd_pins axi_interconnect_0/M09_ACLK] [get_bd_pins axi_interconnect_0/S00_ACLK] [get_bd_pins axi_vdma_0/s_axi_lite_aclk] [get_bd_pins axi_vdma_1/s_axi_lite_aclk] [get_bd_pins axi_vdma_2/s_axi_lite_aclk] [get_bd_pins d10_pcie_time_0/s_axi_aclk] [get_bd_pins fsync_ctrl_0/s_axi_aclk] [get_bd_pins mipi_csi2_rx_subsyst_0/lite_aclk] [get_bd_pins mipi_gen_0/dbg_clk] [get_bd_pins pcie_diag_0/dbg_clk] [get_bd_pins proc_sys_reset_100m/slowest_sync_clk] [get_bd_pins vio_inject_debug/clk] [get_bd_pins zynq_ultra_ps_e_0/maxihpm0_lpd_aclk] [get_bd_pins zynq_ultra_ps_e_0/pl_clk0]
   connect_bd_net -net zynq_ultra_ps_e_0_pl_resetn0 [get_bd_pins proc_sys_reset_100m/ext_reset_in] [get_bd_pins proc_sys_reset_mipi/ext_reset_in] [get_bd_pins zynq_ultra_ps_e_0/pl_resetn0]
 
   # Create address segments
@@ -2404,9 +2272,11 @@ proc create_root_design { parentCell } {
   assign_bd_address -offset 0x00000000 -range 0x80000000 -target_address_space [get_bd_addr_spaces axi_vdma_1/Data_S2MM] [get_bd_addr_segs zynq_ultra_ps_e_0/SAXIGP3/HP1_DDR_LOW] -force
   assign_bd_address -offset 0x00000000 -range 0x80000000 -target_address_space [get_bd_addr_spaces axi_vdma_2/Data_MM2S] [get_bd_addr_segs zynq_ultra_ps_e_0/SAXIGP4/HP2_DDR_LOW] -force
   assign_bd_address -offset 0x00000000 -range 0x80000000 -target_address_space [get_bd_addr_spaces axi_vdma_2/Data_S2MM] [get_bd_addr_segs zynq_ultra_ps_e_0/SAXIGP4/HP2_DDR_LOW] -force
+  assign_bd_address -offset 0x00000000 -range 0x00010000 -target_address_space [get_bd_addr_spaces xdma_0/M_AXI_LITE] [get_bd_addr_segs d10_pcie_time_0/S_AXI_PCIE/reg0] -force
   assign_bd_address -offset 0x80000000 -range 0x00010000 -target_address_space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data] [get_bd_addr_segs axi_vdma_0/S_AXI_LITE/Reg] -force
   assign_bd_address -offset 0x80020000 -range 0x00010000 -target_address_space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data] [get_bd_addr_segs axi_vdma_1/S_AXI_LITE/Reg] -force
   assign_bd_address -offset 0x80030000 -range 0x00010000 -target_address_space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data] [get_bd_addr_segs axi_vdma_2/S_AXI_LITE/Reg] -force
+  assign_bd_address -offset 0x80050000 -range 0x00010000 -target_address_space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data] [get_bd_addr_segs d10_pcie_time_0/s_axi/reg0] -force
   assign_bd_address -offset 0x80040000 -range 0x00010000 -target_address_space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data] [get_bd_addr_segs fsync_ctrl_0/S_AXI/reg0] -force
   assign_bd_address -offset 0x80010000 -range 0x00010000 -target_address_space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data] [get_bd_addr_segs mipi_csi2_rx_subsyst_0/csirxss_s_axi/Reg] -force
 
